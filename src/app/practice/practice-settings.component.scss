@@ -208,6 +208,7 @@
    section 5): stone 1 is the user's move, ringed in primary. */
 .kz-depth-example {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   margin-top: 14px;
   gap: 4px;

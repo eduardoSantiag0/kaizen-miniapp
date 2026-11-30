@@ -17,6 +17,9 @@
   z-index: 21;
   width: 100%;
   max-width: 390px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
   /* --kz-bar-bg is a near-transparent tint meant to sit over other opaque
      layers (e.g. the paper background) — this card has nothing behind it but

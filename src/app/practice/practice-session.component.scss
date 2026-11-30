@@ -5,7 +5,10 @@
   min-height: var(--kz-viewport-height); /* Telegram's own stable height when running inside Telegram (SafeAreaService) */
   max-width: 390px;
   margin: 0 auto;
-  padding-top: var(--kz-content-safe-top, 0px);
+  /* No padding-top here: the 'ready' state's own content is either the loading/error/
+     finishedLocally text blocks (don't need the offset) or <kz-exercise-page>, which
+     already applies --kz-content-safe-top itself — doubling it here would push the
+     board down twice inside a real Telegram client reporting a nonzero inset. */
 }
 
 .kz-session-state {

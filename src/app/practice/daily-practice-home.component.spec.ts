@@ -182,6 +182,25 @@ describe('DailyPracticeHomeComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Unknown opponent');
   });
 
+  it('shows both players on a personal-origin row, in Black/White order', () => {
+    const session: DailyPracticeSession = {
+      id: 'daily-1',
+      kind: 'daily',
+      date: '2026-01-01',
+      completed: false,
+      exercises: [
+        exerciseRef({ id: 'e1', opponentName: 'kitsune77', opponentRank: '4k', userSign: 1 }),
+        exerciseRef({ id: 'e2', opponentName: 'sanshiro', opponentRank: '6k', userSign: -1 }),
+      ],
+    };
+    create({ session });
+    fixture.detectChanges();
+
+    const rows = fixture.nativeElement.querySelectorAll('.kz-home-row-name-line');
+    expect(rows[0].textContent.replace(/\s+/g, ' ').trim()).toBe('You vs kitsune77 4k');
+    expect(rows[1].textContent.replace(/\s+/g, ' ').trim()).toBe('sanshiro 6k vs You');
+  });
+
   it('shows Continue practice once at least one exercise is solved, naming the right exercise row as Solved/next', () => {
     const session: DailyPracticeSession = {
       id: 'daily-1',

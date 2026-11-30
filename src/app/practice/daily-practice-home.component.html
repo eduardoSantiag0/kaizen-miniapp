@@ -127,11 +127,17 @@
                       <p class="kz-home-row-name-line">
                         @if (exercise.origin === 'dataset') {
                           Community exercise
-                        } @else {
-                          vs <strong>{{ exercise.opponentName }}</strong>
+                        } @else if (exercise.userSign === 1) {
+                          <strong>You</strong> vs <strong>{{ exercise.opponentName }}</strong>
                           @if (exercise.opponentRank) {
                             {{ exercise.opponentRank }}
                           }
+                        } @else {
+                          <strong>{{ exercise.opponentName }}</strong>
+                          @if (exercise.opponentRank) {
+                            {{ exercise.opponentRank }}
+                          }
+                          vs <strong>You</strong>
                         }
                       </p>
                       <p class="kz-home-row-meta">{{ rowMetaText(exercise) }}</p>
@@ -205,7 +211,7 @@
             </button>
           }
 
-          @if (previousSessionsExpanded() && (hasMoreSessions() || sessionListError())) {
+          @if (sessionListError() || (previousSessionsExpanded() && hasMoreSessions())) {
             <button type="button" class="kz-home-review" [disabled]="loadingSessions()" (click)="loadMoreSessions()">
               {{ sessionListError() ? 'Retry loading sessions' : 'Load more sessions' }}
             </button>

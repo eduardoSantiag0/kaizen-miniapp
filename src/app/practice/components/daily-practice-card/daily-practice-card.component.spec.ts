@@ -165,14 +165,14 @@ describe('DailyPracticeCardComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('0-day streak');
   });
 
-  it('the "Daily practice" title links to Daily Practice Home', () => {
+  it('the "Daily practice" title is plain text, not its own link — the stretched card link already covers it (no duplicate tab stop)', () => {
     stub = new StubPracticeService();
     stub.session = { id: 's1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1', gameId: 'g1', phase: 'opening' })] };
     TestBed.overrideProvider(PracticeService, { useValue: stub });
     create().detectChanges();
 
-    const link = fixture.nativeElement.querySelector('.kz-practice-card-title') as HTMLAnchorElement;
-    expect(link.getAttribute('ng-reflect-router-link') ?? link.getAttribute('href')).toContain('/practice');
+    const title = fixture.nativeElement.querySelector('.kz-practice-card-title');
+    expect(title.tagName.toLowerCase()).not.toBe('a');
   });
 
   it('tapping anywhere on the card other than the streak link or the primary button opens Daily Practice Home', () => {
