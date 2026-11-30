@@ -1,56 +1,91 @@
+:host {
+  display: block;
+  margin-top: 14px;
+}
+
 .kz-practice-card {
+  padding: 14px 16px 16px;
+  border-radius: 6px;
+  background: var(--kz-bar-bg);
+  box-shadow: inset 0 0 0 1px var(--kz-bar-edge);
+}
+
+.kz-practice-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.04);
+  min-height: 24px;
 }
 
-.kz-practice-card-text {
+.kz-practice-card-check {
+  flex: 0 0 auto;
+  color: var(--kz-won);
+}
+
+.kz-practice-card-title-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .kz-practice-card-title {
+  display: block;
+  width: fit-content;
   margin: 0;
-  font-weight: 600;
-  font-size: 15px;
+  font: 600 20px/26px 'IBM Plex Sans', sans-serif;
+  color: var(--kz-ink);
+  text-decoration: none;
 }
 
-.kz-practice-card-body {
+.kz-practice-card-status {
   margin: 0;
-  font-size: 13px;
-  opacity: 0.75;
+  font: 400 14px/20px 'IBM Plex Sans', sans-serif;
+  color: var(--kz-hint);
+}
+
+.kz-practice-card-track {
+  display: block;
+  margin-top: 14px;
 }
 
 .kz-practice-card-action {
-  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 3px;
+  background: var(--kz-primary);
+  color: var(--kz-on-primary);
+  font: 700 17px/1 'IBM Plex Sans', sans-serif;
+}
+
+.kz-practice-card-error {
+  display: block;
+  width: 100%;
+  min-height: 44px;
   padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  background: currentColor;
-  color: inherit;
-  opacity: 0.9;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--kz-bar-edge);
+  background: var(--kz-bar-bg);
+  color: var(--kz-hint);
+  text-align: left;
+  font: 400 13px/18px 'IBM Plex Sans', sans-serif;
 }
 
 .kz-practice-card--loading {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
+  padding: 14px 16px 16px;
 }
 
 .kz-practice-card-skeleton-line {
   height: 12px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--kz-skeleton);
 }
 
 .kz-practice-card-skeleton-line--wide {

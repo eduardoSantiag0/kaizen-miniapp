@@ -59,6 +59,20 @@
     repeating-linear-gradient(to bottom, rgba(28, 22, 12, 0.55) 0 1px, transparent 1px 100%);
   background-size: calc(56px / var(--kz-thumb-board-size)) calc(56px / var(--kz-thumb-board-size));
   background-position: calc(28px / var(--kz-thumb-board-size)) calc(28px / var(--kz-thumb-board-size));
+
+  /* The same board-grain texture as the real Goban (goban-theme.scss) — handoff v6-1-kaizen-app-layout's own assets/board-grain.jpg, applied to thumbnails too.
+     Its own border-radius (not the thumb's overflow, which would also clip .kz-game-row-stone's deliberate corner overhang) keeps it inside the thumb's rounded corners. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background-image: url('/assets/board-grain.jpg');
+    background-size: cover;
+    mix-blend-mode: multiply;
+    opacity: 0.45;
+    pointer-events: none;
+  }
 }
 
 /* 16px, 2px ring in `base` (HANDOFF-games-refinement.md section 4). */

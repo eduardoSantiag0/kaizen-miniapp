@@ -14,7 +14,7 @@ describe('SessionTrackComponent', () => {
     );
   }
 
-  it('renders one node per total, marking everything before current as done and the rest ahead', () => {
+  it('renders one bar per total, marking everything before current as done and the rest not done', () => {
     fixture.componentRef.setInput('total', 3);
     fixture.componentRef.setInput('current', 2);
     fixture.detectChanges();
@@ -22,11 +22,11 @@ describe('SessionTrackComponent', () => {
     const classes = nodeClasses();
     expect(classes.length).toBe(3);
     expect(classes[0]).toContain('kz-track-node--done');
-    expect(classes[1]).toContain('kz-track-node--current');
-    expect(classes[2]).toContain('kz-track-node--ahead');
+    expect(classes[1]).not.toContain('kz-track-node--done');
+    expect(classes[2]).not.toContain('kz-track-node--done');
   });
 
-  it('marks every node done when current is past the total (Practice Complete)', () => {
+  it('marks every bar done when current is past the total (Practice Complete)', () => {
     fixture.componentRef.setInput('total', 3);
     fixture.componentRef.setInput('current', 4);
     fixture.detectChanges();
@@ -35,15 +35,13 @@ describe('SessionTrackComponent', () => {
     expect(classes.every((c) => c.includes('kz-track-node--done'))).toBe(true);
   });
 
-  it('marks every node ahead for a brand-new session (current 1, nothing done yet)', () => {
+  it('marks every bar not done for a brand-new session (current 1, nothing done yet)', () => {
     fixture.componentRef.setInput('total', 3);
     fixture.componentRef.setInput('current', 1);
     fixture.detectChanges();
 
     const classes = nodeClasses();
-    expect(classes[0]).toContain('kz-track-node--current');
-    expect(classes[1]).toContain('kz-track-node--ahead');
-    expect(classes[2]).toContain('kz-track-node--ahead');
+    expect(classes.every((c) => !c.includes('kz-track-node--done'))).toBe(true);
   });
 
   it('shows the optional trailing label only when provided', () => {
@@ -63,5 +61,39 @@ describe('SessionTrackComponent', () => {
     fixture.detectChanges();
 
     expect(nodeClasses().length).toBe(2);
+  });
+
+  it('leaves the current node looking the same as an ahead one when highlightCurrent is off (Games/Home cards)', () => {
+    fixture.componentRef.setInput('total', 3);
+    fixture.componentRef.setInput('current', 2);
+    fixture.detectChanges();
+
+    expect(nodeClasses()[1]).not.toContain('kz-track-node--current');
+  });
+
+  it('gives the current node its own color when highlightCurrent is on (the exercise header)', () => {
+    fixture.componentRef.setInput('total', 3);
+    fixture.componentRef.setInput('current', 2);
+    fixture.componentRef.setInput('highlightCurrent', true);
+    fixture.detectChanges();
+
+    const classes = nodeClasses();
+    expect(classes[0]).toContain('kz-track-node--done');
+    expect(classes[1]).toContain('kz-track-node--current');
+    expect(classes[1]).not.toContain('kz-track-node--done');
+    expect(classes[2]).not.toContain('kz-track-node--current');
+    expect(classes[2]).not.toContain('kz-track-node--done');
+  });
+
+  it('renders the current node as done, not current, once currentComplete is set — its line finished before the session wrapper advances past it', () => {
+    fixture.componentRef.setInput('total', 3);
+    fixture.componentRef.setInput('current', 2);
+    fixture.componentRef.setInput('highlightCurrent', true);
+    fixture.componentRef.setInput('currentComplete', true);
+    fixture.detectChanges();
+
+    const classes = nodeClasses();
+    expect(classes[1]).toContain('kz-track-node--done');
+    expect(classes[1]).not.toContain('kz-track-node--current');
   });
 });

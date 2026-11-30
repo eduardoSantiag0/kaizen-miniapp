@@ -1,23 +1,41 @@
 <div class="kz-context">
-  @if (showBack()) {
-    <button type="button" class="kz-back" aria-label="Back to games" (click)="back.emit()">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-        <path d="M11 4l-5 5 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      Games
-    </button>
+  @if (showBack() || countLabel()) {
+    <div class="kz-context-back-row">
+      @if (showBack()) {
+        <button type="button" class="kz-back" aria-label="Back" (click)="back.emit()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          {{ backLabel() }}
+        </button>
+      }
+      @if (countLabel()) {
+        <span class="kz-context-count" [attr.aria-label]="countAriaLabel() ?? countLabel()">{{ countLabel() }}</span>
+      }
+    </div>
+  }
+
+  @if (showSegments() && segmentsTotal() !== null && segmentsCurrent() !== null) {
+    <kz-session-track
+      class="kz-progress"
+      [total]="segmentsTotal()!"
+      [current]="segmentsCurrent()!"
+      [highlightCurrent]="true"
+      [currentComplete]="segmentsCurrentComplete()"
+    />
   }
 
   <p class="kz-turn-line">
-    @if (turnSign() !== null) {
-      <kz-stone-dot [sign]="turnSign()!" />
+    <span class="kz-turn-line-left">
+      @if (turnSign() !== null) {
+        <kz-stone-dot [sign]="turnSign()!" />
+      }
+      {{ turnText() }}
+    </span>
+    @if (showProgress()) {
+      <span class="kz-move-label">{{ moveLabel() }}</span>
     }
-    {{ turnText() }}
   </p>
 
   <p class="kz-meta-line">{{ metaText() }}</p>
-
-  @if (showProgress()) {
-    <kz-session-track class="kz-progress" [total]="totalSteps()" [current]="step()" [label]="stepLabel()" />
-  }
 </div>

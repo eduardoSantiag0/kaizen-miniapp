@@ -73,7 +73,7 @@ export class PracticeSessionComponent {
       .join(', ');
   }
 
-  /** A generated ("Random practice") session has no Daily Practice Home streak screen to land on and, outside the real Telegram app, no native BackButton either — so it gets its own on-screen back control (the daily session still relies solely on Telegram's native one, by design — see ExercisePageComponent's showContextBack). */
+  /** A generated ("Random practice") session has no Daily Practice Home streak screen to land on once finished locally — see the finishedLocally copy below. The in-page back button (ExercisePageComponent's showContextBack) covers both kinds the same way now. */
   readonly isGeneratedSession = computed(() => this.session()?.kind === 'generated');
 
   readonly currentExercise = computed<PracticeExerciseRef | null>(() => {
@@ -93,6 +93,18 @@ export class PracticeSessionComponent {
     const session = this.session();
     return session ? `Exercise ${this.currentIndex() + 1} of ${session.exercises.length}` : null;
   });
+
+  /** The count badge's visible Mono text, e.g. "3 / 10" (handoff v6-1-kaizen-app-layout section 4) — sessionLabel above is this same position, spelled out for the aria-label. */
+  readonly sessionPosition = computed(() => {
+    const session = this.session();
+    return session ? `${this.currentIndex() + 1} / ${session.exercises.length}` : null;
+  });
+
+  /** SessionSegments above the board (handoff v6-1-kaizen-app-layout section 4): one bar per exercise in this session, not per move in the current line. */
+  readonly segmentsTotal = computed(() => this.session()?.exercises.length ?? null);
+  readonly segmentsCurrent = computed(() => (this.session() ? this.currentIndex() + 1 : null));
+  /** The current exercise's own bar turns done (not the distinct "current" color) once its line is complete, even before the player taps Next exercise. */
+  readonly segmentsCurrentComplete = computed(() => this.completionStatus() !== 'not_completed');
 
   readonly isLastExercise = computed(() => {
     const session = this.session();

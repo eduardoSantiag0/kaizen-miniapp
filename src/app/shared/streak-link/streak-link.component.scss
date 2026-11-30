@@ -1,0 +1,27 @@
+:host {
+  display: inline-flex;
+}
+
+.kz-streak-link-tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kz-streak-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 14px/20px 'IBM Plex Sans', sans-serif;
+  color: var(--kz-primary);
+}
+
+.kz-streak-link-flame {
+  flex: none;
+}
+
+.kz-streak-link-chevron {
+  flex: none;
+}

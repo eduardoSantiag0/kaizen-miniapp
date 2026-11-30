@@ -190,6 +190,32 @@ describe('PracticeSessionComponent', () => {
 
     expect(fixture.componentInstance.currentExercise()?.id).toBe('e2');
     expect(fixture.componentInstance.sessionLabel()).toBe('Exercise 2 of 2');
+    expect(fixture.componentInstance.sessionPosition()).toBe('2 / 2');
+    expect(fixture.componentInstance.segmentsTotal()).toBe(2);
+    expect(fixture.componentInstance.segmentsCurrent()).toBe(2);
+    // e1 is already completed, but that's not what segmentsCurrentComplete tracks —
+    // it's about the exercise *currently showing* (e2), which isn't done yet.
+    expect(fixture.componentInstance.segmentsCurrentComplete()).toBe(false);
+  }));
+
+  it('marks segmentsCurrentComplete once the current exercise is solved, before the server confirms it', fakeAsync(() => {
+    create({
+      id: 's1',
+      kind: 'daily',
+      date: '2026-01-01',
+      completed: false,
+      exercises: [exerciseRef({ id: 'e1', gameId: 'g1' })],
+    });
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.segmentsCurrentComplete()).toBe(false);
+
+    fixture.componentInstance.onExerciseSolved();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.segmentsCurrentComplete()).toBe(true);
   }));
 
   it('review mode always opens exercise 1, even when every exercise is already solved', fakeAsync(() => {
@@ -454,7 +480,7 @@ describe('PracticeSessionComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/practice']);
   }));
 
-  it('a generated session shows its own on-screen back button (no Telegram chrome to rely on), a daily session does not', fakeAsync(() => {
+  it('both a generated session and a daily session use the same in-page back button — Telegram\'s own BackButton stays hidden on every platform', fakeAsync(() => {
     create({
       id: 'random-1',
       kind: 'generated',
@@ -468,13 +494,13 @@ describe('PracticeSessionComponent', () => {
 
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');
-    const back = fixture.nativeElement.querySelector('.kz-session-back') as HTMLButtonElement;
+    const back = fixture.nativeElement.querySelector('.kz-back') as HTMLButtonElement;
     expect(back).not.toBeNull();
     back.click();
     expect(router.navigate).toHaveBeenCalledWith(['/practice']);
   }));
 
-  it('a daily session has no on-screen back button — Telegram\'s native BackButton is the only way back', fakeAsync(() => {
+  it('a daily session also shows the in-page back button, navigating to /practice the same way', fakeAsync(() => {
     create({
       id: 's1',
       kind: 'daily',
@@ -486,7 +512,12 @@ describe('PracticeSessionComponent', () => {
     tick();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.kz-session-back')).toBeNull();
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+    const back = fixture.nativeElement.querySelector('.kz-back') as HTMLButtonElement;
+    expect(back).not.toBeNull();
+    back.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/practice']);
   }));
 
   it('stores the position locally and restores it when the session is reopened', fakeAsync(() => {
@@ -528,15 +559,22 @@ describe('PracticeSessionComponent', () => {
     writePracticeLocal('101', 's1', 'e1', 'result', null);
   });
 
-  it('renders the exercise-page for the current exercise, with Telegram back returning to /practice (daily mode)', fakeAsync(() => {
+  it('renders the exercise-page for the current exercise, with the in-page back returning to /practice (daily mode) — Telegram\'s own BackButton stays hidden', fakeAsync(() => {
     create({ id: 's1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1', gameId: 'g1' })] });
     const telegram = TestBed.inject(TelegramService);
     spyOn(telegram, 'showBackButton');
+    spyOn(telegram, 'hideBackButton');
     fixture.detectChanges();
     tick();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('kz-exercise-page')).not.toBeNull();
-    expect(telegram.showBackButton).toHaveBeenCalled();
+    expect(telegram.showBackButton).not.toHaveBeenCalled();
+    expect(telegram.hideBackButton).toHaveBeenCalled();
+
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+    (fixture.nativeElement.querySelector('.kz-back') as HTMLButtonElement).click();
+    expect(router.navigate).toHaveBeenCalledWith(['/practice']);
   }));
 });

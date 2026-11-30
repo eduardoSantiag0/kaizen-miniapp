@@ -1,9 +1,10 @@
-<div class="kz-track" [style.--kz-track-node-size.px]="nodeSize()" aria-hidden="true">
+<div class="kz-track" aria-hidden="true">
   @for (node of nodes(); track $index) {
-    <span class="kz-track-node" [class]="'kz-track-node--' + node"></span>
-    @if (!$last) {
-      <span class="kz-track-line" [class.kz-track-line--ahead]="node !== 'done'"></span>
-    }
+    <span
+      class="kz-track-node"
+      [class.kz-track-node--done]="node === 'done'"
+      [class.kz-track-node--current]="highlightCurrent() && node === 'current'"
+    ></span>
   }
   @if (label()) {
     <span class="kz-track-label">{{ label() }}</span>

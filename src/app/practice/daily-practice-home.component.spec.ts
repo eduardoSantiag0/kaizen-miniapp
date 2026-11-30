@@ -164,7 +164,7 @@ describe('DailyPracticeHomeComponent', () => {
     expect(fixture.componentInstance.primaryLabel()).toBe('Start practice');
     expect(fixture.componentInstance.rowStatus(session.exercises[0])).toBe('next');
     expect(fixture.componentInstance.rowStatus(session.exercises[1])).toBe('ahead');
-    expect(fixture.nativeElement.textContent).toContain('3 exercises today');
+    expect(fixture.nativeElement.textContent).toContain('3 exercises from your games');
   });
 
   it('shows "Community exercise" instead of a name for a dataset-origin row, never the raw opponentName', () => {
@@ -200,10 +200,10 @@ describe('DailyPracticeHomeComponent', () => {
     expect(fixture.componentInstance.primaryLabel()).toBe('Continue practice');
     expect(fixture.componentInstance.rowStatus(session.exercises[0])).toBe('solved');
     expect(fixture.componentInstance.rowStatus(session.exercises[1])).toBe('next');
-    expect(fixture.nativeElement.textContent).toContain('Exercise 2 of 3');
+    expect(fixture.nativeElement.textContent).toContain('1 of 3 exercises solved');
   });
 
-  it('shows Practice complete with Review exercises, no Start/Continue button, once every exercise is solved', () => {
+  it('shows Practice complete, with the primary button repurposed as More exercises and a Review exercises link, once every exercise is solved', () => {
     create({
       session: {
         id: 'daily-1',
@@ -216,7 +216,7 @@ describe('DailyPracticeHomeComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Practice complete');
-    expect(fixture.nativeElement.querySelector('.kz-home-primary')).toBeNull();
+    expect((fixture.nativeElement.querySelector('.kz-home-primary') as HTMLButtonElement).textContent?.trim()).toBe('More exercises');
 
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');
@@ -236,7 +236,7 @@ describe('DailyPracticeHomeComponent', () => {
     });
     fixture.detectChanges();
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('.kz-home-complete button')) as HTMLButtonElement[];
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('.kz-home-status-card button')) as HTMLButtonElement[];
     expect(buttons.map((b) => b.textContent?.trim())).toEqual(['More exercises', 'Review exercises']);
 
     const router = TestBed.inject(Router);
@@ -259,7 +259,7 @@ describe('DailyPracticeHomeComponent', () => {
     spyOn(router, 'navigate');
     spyOn(console, 'error');
     const start = spyOn(stub, 'startNewRound').and.returnValue(throwError(() => new Error('network')));
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.kz-home-complete-continue');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.kz-home-primary');
     button.click();
     fixture.detectChanges();
 
@@ -273,18 +273,16 @@ describe('DailyPracticeHomeComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/practice/session', 'generated-1'], { info: { startedSession: round } });
   });
 
-  it('shows the current preference values on the settings row and navigates to /practice/settings', () => {
+  it('navigates to /practice/settings from the title row gear', () => {
     create({
       session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
       preferences: { topVariants: 3, continuationDepth: 4, exerciseSource: 'own' as const, exerciseCount: 5 },
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Top 3 moves accepted · 4 moves deep');
-
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');
-    (fixture.nativeElement.querySelector('.kz-home-settings-row') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.kz-home-gear') as HTMLButtonElement).click();
     expect(router.navigate).toHaveBeenCalledWith(['/practice/settings']);
   });
 
@@ -324,7 +322,7 @@ describe('DailyPracticeHomeComponent', () => {
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');
 
-    (fixture.nativeElement.querySelector('.kz-home-random') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.kz-home-explore-card') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull(); // picking the count comes first, no call yet
     expect(stub.startRandomPracticeCalls).toBe(0);
@@ -346,34 +344,34 @@ describe('DailyPracticeHomeComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Other sessions');
+    expect(fixture.nativeElement.textContent).toContain('Previous sessions');
     expect(fixture.nativeElement.textContent).toContain('1 of 2 done');
 
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');
-    (fixture.nativeElement.querySelector('.kz-home-other-session-row') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.kz-home-session-card') as HTMLButtonElement).click();
     expect(router.navigate).toHaveBeenCalledWith(['/practice/session', 'random-1']);
   });
 
-  it('hides the streak badge at 0', () => {
+  it('shows the streak link even at 0 — a 0-day streak is still a working entry point into PracticeComplete', () => {
     create({
       session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
       currentStreak: 0,
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('kz-streak-badge')).toBeNull();
+    expect(fixture.nativeElement.querySelector('kz-streak-link')).not.toBeNull();
   });
 
-  it('shows the streak badge next to the date once it is positive', () => {
+  it('shows the streak link next to the date once it is positive', () => {
     create({
       session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
       currentStreak: 4,
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('kz-streak-badge')).not.toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('4 days in a row');
+    expect(fixture.nativeElement.querySelector('kz-streak-link')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('4-day streak');
   });
 
   it('BackButton returns to Games', () => {

@@ -5,44 +5,21 @@
 .kz-track {
   display: flex;
   align-items: center;
+  gap: 4px;
 }
 
 .kz-track-node {
-  width: var(--kz-track-node-size);
-  height: var(--kz-track-node-size);
-  flex: 0 0 auto;
-  border-radius: 50%;
-  box-sizing: border-box;
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kz-ink) 14%, transparent);
 
   &--done {
-    background: var(--kz-ink);
+    background: var(--kz-primary);
   }
 
   &--current {
-    border: 2px solid var(--kz-primary);
-    position: relative;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 25%;
-      border-radius: 50%;
-      background: var(--kz-primary);
-    }
-  }
-
-  &--ahead {
-    border: 1.5px solid var(--kz-hint);
-  }
-}
-
-.kz-track-line {
-  flex: 1 1 auto;
-  height: 1px;
-  background: var(--kz-ink);
-
-  &--ahead {
-    background: var(--kz-rule);
+    background: var(--kz-ink);
   }
 }
 

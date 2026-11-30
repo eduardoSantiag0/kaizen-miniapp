@@ -70,32 +70,15 @@ export class ExercisePageComponent {
   readonly gameId = input('mock-game');
 
   /**
-   * Whether the Telegram BackButton shows at all. True in both menu mode
-   * (returning to Games) and daily mode (returning to Daily Practice Home —
-   * handoff v4-kaizen-daily-practice section 6, which supersedes the older
-   * pre-v4 HANDOFF.md section 6 assumption of "Close only, no BackButton" for
-   * a session mode); backToGames() below already picks the right target per
-   * mode(). Exists as its own input mainly so a menu-mode caller could still
-   * suppress it if ever needed, without this component owning that decision.
-   *
-   * Read through `menuModeOn` everywhere below, never bare: `withComponentInputBinding`
-   * (app.config.ts) overwrites every input that has no matching route param/data/query-param
-   * to `undefined` for a *routed* instantiation — exactly what `/game/:gameId` is — discarding
-   * this input's own declared default and silently hiding the Telegram BackButton on every
-   * menu-mode exercise. The daily-mode usage (PracticeSessionComponent's `<kz-exercise-page>`)
-   * is a plain child-template binding, never routed, so it never hit this.
-   */
-  readonly menuMode = input(true);
-  private readonly menuModeOn = computed(() => this.menuMode() ?? true);
-
-  /**
    * 'daily' reuses this whole screen for one Daily Practice exercise
    * (handoff section 6/11) instead of walking gameId's own 3-phase
    * collection: a session wrapper drives several different games' exercises
    * through this one component by rebinding gameId/phase per exercise.
    *
-   * Read through `modeOn` everywhere below — see `menuModeOn`'s comment above,
-   * the same router gotcha applies here.
+   * Read through `modeOn` everywhere below, never bare: `withComponentInputBinding`
+   * (app.config.ts) overwrites every input that has no matching route param/data/query-param
+   * to `undefined` for a *routed* instantiation — exactly what `/game/:gameId` is — discarding
+   * this input's own declared default.
    */
   readonly mode = input<ExercisePageMode>('menu');
   private readonly modeOn = computed<ExercisePageMode>(() => this.mode() ?? 'menu');
@@ -108,8 +91,14 @@ export class ExercisePageComponent {
   private readonly depthOn = computed(() => this.depth() ?? 4);
   /** Daily mode only: Accepted first moves (Top Variants, N) preference — handoff section 5/7. Clamps the loaded exercise to KataGo's first N first-move candidates (already ranked best-first). null (menu mode) leaves every stored variant accepted. */
   readonly topVariants = input<number | null>(null);
-  /** Daily mode only: precomputed "Exercise k of n" position text — the session wrapper owns session-position arithmetic, this component only displays it. */
+  /** Daily mode only: precomputed "Exercise k of n" position text, for the count badge's aria-label — the session wrapper owns session-position arithmetic, this component only displays it. */
   readonly sessionLabel = input<string | null>(null);
+  /** Daily mode only: precomputed "k / n" position text, for the count badge's visible Mono text (handoff v6-1-kaizen-app-layout section 4). */
+  readonly sessionPosition = input<string | null>(null);
+  /** Daily mode only: the SessionSegments row above the board — one bar per exercise in the session, not per move in the current line. Menu mode has no segments (handoff section 4). */
+  readonly segmentsTotal = input<number | null>(null);
+  readonly segmentsCurrent = input<number | null>(null);
+  readonly segmentsCurrentComplete = input(false);
   /** Daily mode only: whether this is the last exercise in the session — swaps LineCompleteActions' primary label to "Finish practice" (handoff section 6). The session wrapper owns session-position arithmetic, same as sessionLabel. */
   readonly isLastExercise = input(false);
   /** Daily mode only: resumes the exercise at this saved position instead of starting fresh — handoff v4-3-kaizen-daily-practice section 9. null starts fresh (new exercise, or no saved progress yet). */
@@ -176,10 +165,11 @@ export class ExercisePageComponent {
     const exercise = this.exercise();
     if (!exercise) return '';
     const players = exercise.blackLabel ? `${exercise.blackLabel} vs ${exercise.whiteLabel}` : `vs ${exercise.whiteLabel}`;
-    const base = exercise.server ? `${players} · ${exercise.server}` : players;
-    const label = this.sessionLabel();
-    return label ? `${label} · ${base}` : base;
+    return exercise.server ? `${players} · ${exercise.server}` : players;
   });
+
+  /** Where the in-page back link goes, by name (handoff v6-1-kaizen-app-layout section 4) — the actual navigation is still backToGames(). */
+  readonly backLabel = computed(() => (this.modeOn() === 'daily' ? 'Daily practice' : 'Games'));
 
   readonly message = computed(() => {
     const line = this.line();
@@ -195,20 +185,23 @@ export class ExercisePageComponent {
   });
 
   /**
-   * The in-page "‹ Games" button in ExerciseContext — daily mode never shows
-   * it (Telegram's own BackButton is the only way back there, see menuModeOn's
-   * comment), and menu mode hides it too wherever the bottom action area
-   * already offers its own "Back to games" button (the sgfError screen, and
-   * 'done' with no more exercises in this game) — otherwise the player would
-   * see two ways back to Games at once.
+   * The in-page back button in ExerciseContext — the only way back, on every
+   * platform and in both modes (handoff v6-1-kaizen-app-layout section 4:
+   * Telegram's own BackButton is always hidden on the exercise screen now).
+   * Hidden wherever the bottom action area already offers its own "Back to
+   * games" button (the sgfError screen, and menu mode's 'done' with no more
+   * exercises in this game) — otherwise the player would see two ways back
+   * at once.
    */
   readonly showContextBack = computed(() => {
-    if (this.modeOn() === 'daily') return false;
     const kind = this.actions().kind;
     if (kind === 'backToGames') return false;
-    if (kind === 'correct' && !this.hasNext()) return false;
+    if (this.modeOn() !== 'daily' && kind === 'correct' && !this.hasNext()) return false;
     return true;
   });
+
+  /** Menu mode has no segments — there's no session to show progress through (handoff v6-1-kaizen-app-layout section 4). */
+  readonly showSegments = computed(() => this.modeOn() === 'daily' && this.state().screen === 'ready');
 
   readonly canUndoState = computed(() => this.line() !== null && canUndo(this.state()));
 
@@ -239,16 +232,10 @@ export class ExercisePageComponent {
   constructor() {
     this.telegram.disableVerticalSwipes();
 
-    // Reactive (not read once at construction) so a future session wrapper
-    // could flip between menu/session mode without reconstructing this
-    // component. hideBackButton is harmless to call when never shown.
-    effect(() => {
-      if (this.menuModeOn()) {
-        this.telegram.showBackButton(this.backToGames);
-      } else {
-        this.telegram.hideBackButton(this.backToGames);
-      }
-    });
+    // Telegram's own BackButton is always hidden on the exercise screen
+    // (handoff v6-1-kaizen-app-layout section 4) — the in-page back button
+    // (showContextBack) is the only way back, on every platform.
+    this.telegram.hideBackButton(this.backToGames);
 
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.replyTimer);

@@ -89,6 +89,12 @@ describe('ExercisePageComponent', () => {
     expect(fixture.nativeElement.querySelector('.kz-back')).toBeTruthy();
   });
 
+  it('hides the segments row in menu mode — there is no session to show progress through', () => {
+    createFixture().detectChanges();
+    expect(fixture.componentInstance.showSegments()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.kz-progress')).toBeNull();
+  });
+
   it('orders Board, then KaizenMessage, then ExerciseTools (user-requested order, overriding HANDOFF.md section 5 here)', () => {
     createFixture().detectChanges();
 
@@ -357,36 +363,22 @@ describe('ExercisePageComponent', () => {
       expect(stubHistory.requestedGameIds).toEqual(['mock-game', 'next-exercise']);
     });
 
-    it('shows the Telegram BackButton in menu mode (the default)', () => {
+    it('always hides the Telegram BackButton — the in-page back button is the only way back, on every platform', () => {
       const telegram = TestBed.inject(TelegramService);
       spyOn(telegram, 'showBackButton');
+      spyOn(telegram, 'hideBackButton');
 
       createFixture().detectChanges();
 
-      expect(telegram.showBackButton).toHaveBeenCalled();
-    });
-
-    it('skips the BackButton when menuMode is false, without building session close behaviour', () => {
-      const telegram = TestBed.inject(TelegramService);
-      spyOn(telegram, 'showBackButton');
-
-      createFixture();
-      fixture.componentRef.setInput('menuMode', false);
-      fixture.detectChanges();
-
       expect(telegram.showBackButton).not.toHaveBeenCalled();
+      expect(telegram.hideBackButton).toHaveBeenCalled();
     });
 
-    it('still shows the BackButton (and treats itself as menu mode) when menuMode/mode come back undefined, as withComponentInputBinding does for the routed /game/:gameId usage when no route data names them', () => {
-      const telegram = TestBed.inject(TelegramService);
-      spyOn(telegram, 'showBackButton');
-
+    it('still treats itself as menu mode when mode comes back undefined, as withComponentInputBinding does for the routed /game/:gameId usage when no route data names it', () => {
       createFixture();
-      fixture.componentRef.setInput('menuMode', undefined);
       fixture.componentRef.setInput('mode', undefined);
       fixture.detectChanges();
 
-      expect(telegram.showBackButton).toHaveBeenCalled();
       expect(fixture.componentInstance.hasNext()).toBe(false); // menu-mode's own collection walk, not daily's dailyExercise
     });
 
@@ -499,6 +491,34 @@ describe('ExercisePageComponent', () => {
       fixture.componentInstance.onVertexTap([4, 3]); // ed, correct, final move
       fixture.detectChanges();
     }
+
+    it('shows the segments row, fed by segmentsTotal/segmentsCurrent (the session\'s own exercise count/position), not the move-in-line counters', () => {
+      createDailyFixture();
+      fixture.componentRef.setInput('segmentsTotal', 5);
+      fixture.componentRef.setInput('segmentsCurrent', 2);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.showSegments()).toBe(true);
+      const nodes = fixture.nativeElement.querySelectorAll('.kz-progress .kz-track-node');
+      expect(nodes.length).toBe(5);
+      expect(nodes[0].className).toContain('kz-track-node--done');
+      expect(nodes[1].className).toContain('kz-track-node--current');
+    });
+
+    it('turns the current exercise\'s own segment done once its line completes, even before the session wrapper advances past it', fakeAsync(() => {
+      createDailyFixture();
+      fixture.componentRef.setInput('segmentsTotal', 3);
+      fixture.componentRef.setInput('segmentsCurrent', 1);
+      fixture.detectChanges();
+
+      completeTheLine();
+      fixture.componentRef.setInput('segmentsCurrentComplete', true);
+      fixture.detectChanges();
+
+      const first = fixture.nativeElement.querySelector('.kz-progress .kz-track-node');
+      expect(first.className).toContain('kz-track-node--done');
+      expect(first.className).not.toContain('kz-track-node--current');
+    }));
 
     it('clamps accepted first moves to topVariants (handoff section 5/7): only the first N stored variants stay accepted', () => {
       createDailyFixture();

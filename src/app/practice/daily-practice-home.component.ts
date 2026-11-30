@@ -9,7 +9,7 @@ import { TelegramService } from '../core/telegram.service';
 import { PaperBackgroundComponent } from '../shared/paper-background/paper-background.component';
 import { SeigaihaFillComponent } from '../shared/seigaiha-fill/seigaiha-fill.component';
 import { SessionTrackComponent } from '../shared/session-track/session-track.component';
-import { StreakBadgeComponent } from '../shared/streak-badge/streak-badge.component';
+import { StreakLinkComponent } from '../shared/streak-link/streak-link.component';
 import { RandomPracticeDialogComponent } from './components/random-practice-dialog/random-practice-dialog.component';
 
 type Screen = 'loading' | 'ready' | 'error';
@@ -27,7 +27,7 @@ export type ExerciseRowStatus = 'solved' | 'next' | 'ahead';
  */
 @Component({
   selector: 'kz-daily-practice-home',
-  imports: [PaperBackgroundComponent, SeigaihaFillComponent, SessionTrackComponent, StreakBadgeComponent, RandomPracticeDialogComponent],
+  imports: [PaperBackgroundComponent, SeigaihaFillComponent, SessionTrackComponent, StreakLinkComponent, RandomPracticeDialogComponent],
   templateUrl: './daily-practice-home.component.html',
   styleUrl: './daily-practice-home.component.scss',
 })
@@ -74,29 +74,40 @@ export class DailyPracticeHomeComponent {
     return `${weekday}, ${day.getUTCDate()} ${month}`;
   });
 
-  /** SessionTrack's trailing label — "3 exercises" / "1 of 3 done" / "3 of 3 done" (section 4). */
-  readonly trackLabel = computed(() => {
+  readonly trackCurrent = computed(() => (this.isComplete() ? this.totalCount() + 1 : this.completedCount() + 1));
+
+  /** Status card title (handoff v6-1-kaizen-app-layout section 3). */
+  readonly statusTitle = computed(() => (this.isComplete() ? 'Practice complete' : "Today's practice"));
+  /** Status card sub text — "3 exercises from your games" / "1 of 3 exercises solved" / "3 of 3 exercises solved". */
+  readonly statusSub = computed(() => {
+    const total = this.totalCount();
+    const completed = this.completedCount();
+    if (this.isComplete()) return `${total} of ${total} exercises solved`;
+    if (completed === 0) return `${total} exercise${total === 1 ? '' : 's'} from your games`;
+    return `${completed} of ${total} exercises solved`;
+  });
+
+  /** Primary button label: Start/Continue practice, or (once done) More exercises. */
+  readonly primaryLabel = computed(() => {
+    if (this.isComplete()) return this.startingRound() ? 'Loading exercises?' : 'More exercises';
+    return this.hasStarted() ? 'Continue practice' : 'Start practice';
+  });
+  readonly primaryDisabled = computed(() => this.isComplete() && this.startingRound());
+
+  /** "3 exercises" / "1 of 3 solved" / "3 solved" — the Today's exercises toggle label. */
+  readonly exerciseListToggleLabel = computed(() => {
     const total = this.totalCount();
     const completed = this.completedCount();
     if (completed === 0) return `${total} exercise${total === 1 ? '' : 's'}`;
-    return `${completed} of ${total} done`;
+    if (this.isComplete()) return `${total} solved`;
+    return `${completed} of ${total} solved`;
   });
 
-  readonly trackCurrent = computed(() => (this.isComplete() ? this.totalCount() + 1 : this.completedCount() + 1));
-
-  readonly primaryLabel = computed(() => (this.hasStarted() ? 'Continue practice' : 'Start practice'));
-  readonly primaryNote = computed(() => {
-    if (this.hasStarted()) {
-      const next = this.completedCount() + 1;
-      return `Exercise ${next} of ${this.totalCount()} · picks up where you left`;
-    }
-    return `${this.totalCount()} exercise${this.totalCount() === 1 ? '' : 's'} today · your progress is saved as you go`;
-  });
-
-  readonly settingsSummary = computed(() => {
-    const prefs = this.preferences();
-    return `Top ${prefs.topVariants} moves accepted · ${prefs.continuationDepth} moves deep`;
-  });
+  readonly exerciseListOpen = signal(true);
+  readonly previousSessionsExpanded = signal(false);
+  readonly visibleSessions = computed(() =>
+    this.previousSessionsExpanded() ? this.generatedSessions() : this.generatedSessions().slice(0, 3),
+  );
 
   constructor() {
     this.telegram.showBackButton(this.backToGames);
@@ -144,6 +155,20 @@ export class DailyPracticeHomeComponent {
   startOrContinue(): void {
     const session = this.dailySession();
     if (session) this.router.navigate(['/practice/session', session.id]);
+  }
+
+  /** The status card's one primary button: Start/Continue practice, or More exercises once today is done. */
+  onPrimaryAction(): void {
+    if (this.isComplete()) this.startMoreExercises();
+    else this.startOrContinue();
+  }
+
+  toggleExerciseList(): void {
+    this.exerciseListOpen.update((open) => !open);
+  }
+
+  togglePreviousSessions(): void {
+    this.previousSessionsExpanded.update((expanded) => !expanded);
   }
 
   resumeDeepening(): void {

@@ -8,7 +8,14 @@
     [step]="state().step"
     [totalSteps]="state().totalSteps"
     [showProgress]="state().screen === 'ready'"
+    [showSegments]="showSegments()"
+    [segmentsTotal]="segmentsTotal()"
+    [segmentsCurrent]="segmentsCurrent()"
+    [segmentsCurrentComplete]="segmentsCurrentComplete()"
     [showBack]="showContextBack()"
+    [backLabel]="backLabel()"
+    [countLabel]="sessionPosition()"
+    [countAriaLabel]="sessionLabel()"
     (back)="backToGames()"
   />
 
