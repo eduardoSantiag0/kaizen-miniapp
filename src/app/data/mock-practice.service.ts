@@ -108,6 +108,12 @@ export class MockPracticeService extends PracticeService {
     return of(session ? cloneSession(session) : null);
   }
 
+  override deleteSession(sessionId: string): Observable<void> {
+    this.sessions = this.sessions.filter((s) => s.id !== sessionId);
+    this.persist();
+    return of(undefined);
+  }
+
   recordResult(sessionId: string, exerciseId: string): Observable<void> {
     const session = this.sessions.find((s) => s.id === sessionId);
     const exercise = session?.exercises.find((e) => e.id === exerciseId);

@@ -185,13 +185,14 @@ export class ExercisePageComponent {
   });
 
   /**
-   * The in-page back button in ExerciseContext — the only way back, on every
-   * platform and in both modes (handoff v6-1-kaizen-app-layout section 4:
-   * Telegram's own BackButton is always hidden on the exercise screen now).
-   * Hidden wherever the bottom action area already offers its own "Back to
-   * games" button (the sgfError screen, and menu mode's 'done' with no more
-   * exercises in this game) — otherwise the player would see two ways back
-   * at once.
+   * The in-page back button in ExerciseContext (handoff v6-1-kaizen-app-layout
+   * section 4) — a second, always-visible way back alongside Telegram's own
+   * BackButton (still shown and wired to backToGames() — removing it would
+   * leave the device/Telegram back gesture with nothing to intercept, closing
+   * the whole Mini App instead of navigating back a screen). Hidden wherever
+   * the bottom action area already offers its own "Back to games" button (the
+   * sgfError screen, and menu mode's 'done' with no more exercises in this
+   * game) — otherwise the player would see two in-page ways back at once.
    */
   readonly showContextBack = computed(() => {
     const kind = this.actions().kind;
@@ -232,10 +233,12 @@ export class ExercisePageComponent {
   constructor() {
     this.telegram.disableVerticalSwipes();
 
-    // Telegram's own BackButton is always hidden on the exercise screen
-    // (handoff v6-1-kaizen-app-layout section 4) — the in-page back button
-    // (showContextBack) is the only way back, on every platform.
-    this.telegram.hideBackButton(this.backToGames);
+    // Telegram's own BackButton stays shown and wired to backToGames() — without it,
+    // the device/Telegram-level back gesture has nothing to intercept and falls through
+    // to closing the whole Mini App instead of navigating back a screen. The in-page
+    // back row (showContextBack) is a second, visible way back for platforms without
+    // Telegram's own chrome, not a replacement for this one.
+    this.telegram.showBackButton(this.backToGames);
 
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.replyTimer);

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { DailyPracticeHomeComponent } from './daily-practice-home.component';
@@ -29,13 +29,23 @@ class StubPracticeService extends PracticeService {
   /** What startNewRound() returns — defaults to a fresh, uncompleted copy of `session`'s own exercises. */
   newRoundSession: DailyPracticeSession | null = null;
   startNewRoundCalls = 0;
-  randomPracticeSession: DailyPracticeSession = { id: 'random-1', kind: 'generated', date: '2026-01-01', exercises: [], completed: false };
+  randomPracticeSession: DailyPracticeSession = {
+    id: 'random-1', kind: 'generated', date: '2026-01-01', completed: false,
+    exercises: [exerciseRef({ id: 'r1', origin: 'dataset' })],
+  };
   generatedSessions: DailyPracticeSession[] = [];
   startRandomPracticeCalls = 0;
   startRandomPracticeCount: number | null = null;
   preferences: PracticePreferences = { topVariants: 3, continuationDepth: 4, exerciseSource: 'own' as const, exerciseCount: 5 };
   currentStreak = 0;
   startTodaySessionError = false;
+  deleteSessionCalls: string[] = [];
+  deleteSessionError = false;
+
+  override deleteSession(sessionId: string) {
+    this.deleteSessionCalls.push(sessionId);
+    return this.deleteSessionError ? throwError(() => new Error('network error')) : of(undefined);
+  }
 
   override getTodaySession() {
     return of(this.session);
@@ -354,6 +364,23 @@ describe('DailyPracticeHomeComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/practice/session', 'random-1']);
   });
 
+  it('shows an error instead of silently bouncing back when no games have a usable mistake for Random practice', () => {
+    create({ session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] } });
+    stub.randomPracticeSession = { id: 'random-1', kind: 'generated', date: '2026-01-01', completed: true, exercises: [] };
+    fixture.detectChanges();
+
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+
+    (fixture.nativeElement.querySelector('.kz-home-explore-card') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.kz-rpd-confirm') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(router.navigate).not.toHaveBeenCalledWith(['/practice/session', 'random-1']);
+    expect(fixture.nativeElement.textContent).toContain('No analyzed games have a mistake to practise right now.');
+  });
+
   it('lists other generated sessions separately, each opening its own id', () => {
     create({
       session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
@@ -371,6 +398,81 @@ describe('DailyPracticeHomeComponent', () => {
     (fixture.nativeElement.querySelector('.kz-home-session-card') as HTMLButtonElement).click();
     expect(router.navigate).toHaveBeenCalledWith(['/practice/session', 'random-1']);
   });
+
+  it('holding a previous-session card confirms and deletes it, without opening it', fakeAsync(() => {
+    create({
+      session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
+      generatedSessions: [
+        { id: 'random-1', kind: 'generated', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'r1' })] },
+      ],
+    });
+    fixture.detectChanges();
+
+    const telegram = TestBed.inject(TelegramService);
+    spyOn(telegram, 'showPopup').and.callFake((_params, callback) => callback('confirm'));
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+
+    const card = fixture.nativeElement.querySelector('.kz-home-session-card') as HTMLButtonElement;
+    card.dispatchEvent(new Event('pointerdown'));
+    tick(500);
+    fixture.detectChanges();
+
+    expect(stub.deleteSessionCalls).toEqual(['random-1']);
+    expect(fixture.nativeElement.querySelector('.kz-home-session-card')).toBeNull();
+
+    // The pointerup→click that follows a real long-press must not also open the session.
+    card.dispatchEvent(new Event('pointerup'));
+    card.click();
+    expect(router.navigate).not.toHaveBeenCalled();
+  }));
+
+  it('a quick tap (no hold) opens the session instead of asking to delete it', fakeAsync(() => {
+    create({
+      session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
+      generatedSessions: [
+        { id: 'random-1', kind: 'generated', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'r1' })] },
+      ],
+    });
+    fixture.detectChanges();
+
+    const telegram = TestBed.inject(TelegramService);
+    spyOn(telegram, 'showPopup');
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+
+    const card = fixture.nativeElement.querySelector('.kz-home-session-card') as HTMLButtonElement;
+    card.dispatchEvent(new Event('pointerdown'));
+    tick(100); // well under the long-press threshold
+    card.dispatchEvent(new Event('pointerup'));
+    card.click();
+
+    expect(telegram.showPopup).not.toHaveBeenCalled();
+    expect(stub.deleteSessionCalls).toEqual([]);
+    expect(router.navigate).toHaveBeenCalledWith(['/practice/session', 'random-1']);
+  }));
+
+  it('puts the session back if deleting it fails', fakeAsync(() => {
+    create({
+      session: { id: 'daily-1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1' })] },
+      generatedSessions: [
+        { id: 'random-1', kind: 'generated', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'r1' })] },
+      ],
+    });
+    stub.deleteSessionError = true;
+    fixture.detectChanges();
+
+    const telegram = TestBed.inject(TelegramService);
+    spyOn(telegram, 'showPopup').and.callFake((_params, callback) => callback('confirm'));
+    spyOn(console, 'error');
+
+    const card = fixture.nativeElement.querySelector('.kz-home-session-card') as HTMLButtonElement;
+    card.dispatchEvent(new Event('pointerdown'));
+    tick(500);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.kz-home-session-card')).not.toBeNull();
+  }));
 
   it('shows the streak link even at 0 — a 0-day streak is still a working entry point into PracticeComplete', () => {
     create({

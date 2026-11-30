@@ -178,6 +178,9 @@
             <path d="M9 5l7 7-7 7" />
           </svg>
         </button>
+        @if (randomPracticeError(); as error) {
+          <p class="kz-home-state-body" role="alert">{{ error }}</p>
+        }
       </section>
 
       @if (generatedSessions().length > 0 || hasMoreSessions() || sessionListError()) {
@@ -193,7 +196,15 @@
           </div>
 
           @for (other of visibleSessions(); track other.id) {
-            <button type="button" class="kz-home-session-card" (click)="openSession(other.id)">
+            <button
+              type="button"
+              class="kz-home-session-card"
+              (click)="openSession(other.id)"
+              (pointerdown)="onSessionPressStart(other)"
+              (pointerup)="onSessionPressEnd()"
+              (pointerleave)="onSessionPressEnd()"
+              (pointercancel)="onSessionPressEnd()"
+            >
               <span class="kz-home-session-text">
                 <span class="kz-home-session-title">{{ other.exerciseCount }} exercises</span>
                 <span class="kz-home-session-sub">{{ sessionProgressLabel(other) }}</span>

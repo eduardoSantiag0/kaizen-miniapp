@@ -1,3 +1,4 @@
+import { fakeAsync, tick } from '@angular/core/testing';
 import type { TelegramWebApp } from './telegram-webapp';
 import { TelegramService } from './telegram.service';
 
@@ -152,4 +153,17 @@ describe('TelegramService', () => {
 
     expect(service.viewportStableHeight()).toBe(560);
   });
+
+  it('re-reads viewportStableHeight ~300ms after construction, catching expand()\'s settled height on clients that animate it without firing viewportChanged', fakeAsync(() => {
+    window.Telegram = { WebApp: mockWebApp({ initData: REAL_INIT_DATA, viewportStableHeight: 600 }) };
+
+    const service = new TelegramService();
+    expect(service.viewportStableHeight()).toBe(600);
+
+    // expand()'s animation settles after construction, with no viewportChanged event this time.
+    window.Telegram.WebApp.viewportStableHeight = 760;
+    tick(300);
+
+    expect(service.viewportStableHeight()).toBe(760);
+  }));
 });

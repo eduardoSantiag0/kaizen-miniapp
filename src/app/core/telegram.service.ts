@@ -65,6 +65,13 @@ export class TelegramService {
     // the event (handoff: "bg a bit short at the bottom" on Daily Practice).
     if (this.insideTelegram) {
       this.viewportStableHeight.set(this.webApp!.viewportStableHeight);
+      // Belt-and-suspenders for the same gap: expand() animates on several
+      // clients (notably some Android builds), so even this synchronous
+      // re-read can still land mid-animation — and 'viewportChanged' isn't
+      // guaranteed to fire once it settles. One more read after a typical
+      // animation duration catches the final height on those clients too;
+      // harmless no-op everywhere else, since it just re-sets the same value.
+      setTimeout(() => this.viewportStableHeight.set(this.webApp!.viewportStableHeight), 300);
     }
     this.webApp?.onEvent('themeChanged', () => {
       this.colorScheme.set(this.webApp!.colorScheme);

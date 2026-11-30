@@ -363,14 +363,22 @@ describe('ExercisePageComponent', () => {
       expect(stubHistory.requestedGameIds).toEqual(['mock-game', 'next-exercise']);
     });
 
-    it('always hides the Telegram BackButton — the in-page back button is the only way back, on every platform', () => {
+    it('shows the Telegram BackButton, wired to backToGames — without it, the device/Telegram back gesture would close the Mini App instead of navigating back', () => {
       const telegram = TestBed.inject(TelegramService);
       spyOn(telegram, 'showBackButton');
-      spyOn(telegram, 'hideBackButton');
 
       createFixture().detectChanges();
 
-      expect(telegram.showBackButton).not.toHaveBeenCalled();
+      expect(telegram.showBackButton).toHaveBeenCalledWith(fixture.componentInstance.backToGames);
+    });
+
+    it('hides the Telegram BackButton on destroy', () => {
+      const telegram = TestBed.inject(TelegramService);
+      spyOn(telegram, 'hideBackButton');
+
+      createFixture().detectChanges();
+      fixture.destroy();
+
       expect(telegram.hideBackButton).toHaveBeenCalled();
     });
 

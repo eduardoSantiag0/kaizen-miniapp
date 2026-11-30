@@ -480,7 +480,7 @@ describe('PracticeSessionComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/practice']);
   }));
 
-  it('both a generated session and a daily session use the same in-page back button — Telegram\'s own BackButton stays hidden on every platform', fakeAsync(() => {
+  it('both a generated session and a daily session use the same in-page back button, alongside Telegram\'s own BackButton', fakeAsync(() => {
     create({
       id: 'random-1',
       kind: 'generated',
@@ -559,18 +559,18 @@ describe('PracticeSessionComponent', () => {
     writePracticeLocal('101', 's1', 'e1', 'result', null);
   });
 
-  it('renders the exercise-page for the current exercise, with the in-page back returning to /practice (daily mode) — Telegram\'s own BackButton stays hidden', fakeAsync(() => {
+  it('renders the exercise-page for the current exercise, with both the in-page back and Telegram\'s own BackButton returning to /practice (daily mode)', fakeAsync(() => {
     create({ id: 's1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1', gameId: 'g1' })] });
     const telegram = TestBed.inject(TelegramService);
     spyOn(telegram, 'showBackButton');
-    spyOn(telegram, 'hideBackButton');
     fixture.detectChanges();
     tick();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('kz-exercise-page')).not.toBeNull();
-    expect(telegram.showBackButton).not.toHaveBeenCalled();
-    expect(telegram.hideBackButton).toHaveBeenCalled();
+    // Telegram's own BackButton must stay wired too — without it, the device/Telegram
+    // back gesture has nothing to intercept and closes the whole Mini App instead.
+    expect(telegram.showBackButton).toHaveBeenCalled();
 
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');

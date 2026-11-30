@@ -1,4 +1,4 @@
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import type { DailyPracticeSession, PracticeSessionKind, PracticeSessionPage, PracticePreferences, StreakInfo } from './practice.model';
 
 /**
@@ -49,4 +49,16 @@ export abstract class PracticeService {
   abstract getPreferences(): Observable<PracticePreferences>;
   abstract setPreferences(preferences: PracticePreferences): Observable<void>;
   abstract getStreak(): Observable<StreakInfo>;
+
+  /**
+   * Long-pressing a card under Daily Practice Home's "Previous sessions"
+   * (handoff v6-1-kaizen-app-layout). Local dev (MockPracticeService) only
+   * for now — the real backend has no endpoint for this yet, and CLAUDE.md's
+   * own constraint is to never invent a production API contract — so
+   * HttpPracticeService inherits this concrete default (not abstract) and
+   * surfaces a clear error until that endpoint exists.
+   */
+  deleteSession(_sessionId: string): Observable<void> {
+    return throwError(() => new Error('Deleting a session is not supported yet'));
+  }
 }

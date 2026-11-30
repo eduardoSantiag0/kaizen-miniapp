@@ -182,7 +182,56 @@ export class DailyPracticeHomeComponent {
   }
 
   openSession(sessionId: string): void {
+    if (this.sessionLongPressFired) {
+      this.sessionLongPressFired = false;
+      return;
+    }
     this.router.navigate(['/practice/session', sessionId]);
+  }
+
+  private sessionLongPressTimer?: ReturnType<typeof setTimeout>;
+  private sessionLongPressFired = false;
+  private static readonly LONG_PRESS_MS = 500;
+
+  /** Holding a "Previous sessions" card deletes it (handoff v6-1-kaizen-app-layout) — the same confirm-before-destructive pattern GameMenu already uses for deleting a game. */
+  onSessionPressStart(session: PracticeSessionSummary): void {
+    clearTimeout(this.sessionLongPressTimer);
+    this.sessionLongPressFired = false;
+    this.sessionLongPressTimer = setTimeout(() => {
+      this.sessionLongPressFired = true;
+      this.confirmDeleteSession(session);
+    }, DailyPracticeHomeComponent.LONG_PRESS_MS);
+  }
+
+  onSessionPressEnd(): void {
+    clearTimeout(this.sessionLongPressTimer);
+  }
+
+  private confirmDeleteSession(session: PracticeSessionSummary): void {
+    this.telegram.showPopup(
+      {
+        title: 'Delete this session?',
+        message: `This ${session.exerciseCount}-exercise session will be removed from your previous sessions.`,
+        buttons: [
+          { id: 'confirm', type: 'destructive', text: 'Delete session' },
+          { id: 'keep', type: 'default', text: 'Keep' },
+        ],
+      },
+      (buttonId) => {
+        if (buttonId === 'confirm') this.deleteSession(session.id);
+      },
+    );
+  }
+
+  private deleteSession(sessionId: string): void {
+    const before = this.generatedSessions();
+    this.generatedSessions.set(before.filter((s) => s.id !== sessionId));
+    this.practice.deleteSession(sessionId).subscribe({
+      error: (error) => {
+        console.error('Failed to delete session', error);
+        this.generatedSessions.set(before);
+      },
+    });
   }
 
   /** Tapping an exercise row opens that one directly — no need to go through Start/Continue practice's "first unsolved" default. */
@@ -221,13 +270,28 @@ export class DailyPracticeHomeComponent {
     this.randomPracticeDialog().show();
   }
 
+  readonly randomPracticeError = signal<string | null>(null);
+
   onRandomPracticeConfirmed(count: number): void {
+    this.randomPracticeError.set(null);
     this.practice.startRandomPractice(count).subscribe({
       next: (session) => {
+        // Capped by how many of the player's own games actually have a usable branch
+        // point — picking a higher count than that leaves the session short, and if
+        // none at all are usable it comes back with zero exercises. Silently opening
+        // that session just bounces straight back here (PracticeSessionComponent
+        // redirects to /practice on an empty one), which reads as "nothing happened".
+        if (!session.exercises.length) {
+          this.randomPracticeError.set('No analyzed games have a mistake to practise right now.');
+          return;
+        }
         this.refreshSessions();
         this.router.navigate(['/practice/session', session.id]);
       },
-      error: (err) => console.error('Failed to start random practice', err),
+      error: (err) => {
+        console.error('Failed to start random practice', err);
+        this.randomPracticeError.set("Couldn't start random practice. Try again.");
+      },
     });
   }
 
