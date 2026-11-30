@@ -175,6 +175,16 @@ describe('DailyPracticeCardComponent', () => {
     expect(link.getAttribute('ng-reflect-router-link') ?? link.getAttribute('href')).toContain('/practice');
   });
 
+  it('tapping anywhere on the card other than the streak link or the primary button opens Daily Practice Home', () => {
+    stub = new StubPracticeService();
+    stub.session = { id: 's1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1', gameId: 'g1', phase: 'opening' })] };
+    TestBed.overrideProvider(PracticeService, { useValue: stub });
+    create().detectChanges();
+
+    const stretched = fixture.nativeElement.querySelector('.kz-practice-card-link') as HTMLAnchorElement;
+    expect(stretched.getAttribute('ng-reflect-router-link') ?? stretched.getAttribute('href')).toContain('/practice');
+  });
+
   it('the primary button jumps straight into today\'s exercises', () => {
     stub = new StubPracticeService();
     stub.session = { id: 's1', kind: 'daily', date: '2026-01-01', completed: false, exercises: [exerciseRef({ id: 'e1', gameId: 'g1', phase: 'opening' })] };

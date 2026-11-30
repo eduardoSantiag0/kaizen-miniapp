@@ -11,6 +11,8 @@
   @case ('ready') {
     @if (!isEmpty()) {
       <section class="kz-practice-card">
+        <a class="kz-practice-card-link" routerLink="/practice" aria-label="Daily practice"></a>
+
         <div class="kz-practice-card-top">
           @if (currentStreak() >= 0) {
             <kz-streak-link [days]="currentStreak()" />
