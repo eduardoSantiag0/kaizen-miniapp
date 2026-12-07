@@ -13,7 +13,11 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  padding: 16px 16px 24px;
+  /* No bottom value (same as every other page wrapper here) — kz-seigaiha-fill
+     is this page's last child, and it already carries its own padding-bottom
+     for the true safe-area floor. A nonzero value here would instead leave a
+     flat, textureless strip below the wave pattern that it can't paint into. */
+  padding: 16px 16px 0;
 }
 
 .kz-home-date-row {
