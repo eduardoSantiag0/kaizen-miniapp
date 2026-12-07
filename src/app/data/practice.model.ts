@@ -86,9 +86,9 @@ export interface DailyPracticeSession {
 export type ExerciseSource = 'own' | 'mixed';
 
 export interface PracticePreferences {
-  /** 1-5, default 3. */
+  /** 1-8, default 3. */
   topVariants: number;
-  /** 2-10, default 4. */
+  /** 2-14, default 4. */
   continuationDepth: number;
   exerciseSource: ExerciseSource;
   /** How many exercises make up one daily session. 1-10, default 5. */

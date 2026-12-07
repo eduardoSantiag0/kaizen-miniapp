@@ -43,7 +43,7 @@
       type="range"
       class="kz-setting-slider"
       min="1"
-      max="5"
+      max="8"
       step="1"
       [value]="topVariants()"
       (input)="onTopVariantsInput($any($event.target).value)"
@@ -52,7 +52,7 @@
     />
     <div class="kz-setting-slider-labels" aria-hidden="true">
       <span>1</span>
-      <span>5</span>
+      <span>8</span>
     </div>
 
     <div class="kz-candidate-example" aria-hidden="true">
@@ -91,7 +91,7 @@
       type="range"
       class="kz-setting-slider"
       min="2"
-      max="10"
+      max="14"
       step="1"
       [value]="continuationDepth()"
       (input)="onDepthInput($any($event.target).value)"
@@ -100,7 +100,7 @@
     />
     <div class="kz-setting-slider-labels" aria-hidden="true">
       <span>2</span>
-      <span>10</span>
+      <span>14</span>
     </div>
 
     <div class="kz-depth-example" aria-hidden="true">
@@ -111,7 +111,7 @@
       }
     </div>
     <p class="kz-setting-caption">{{ depthCaption() }}</p>
-    <p class="kz-setting-note">After a line, Go deeper adds 2 more moves at a time, up to 10, wherever KataGo analyzed further.</p>
+    <p class="kz-setting-note">After a line, Go deeper adds 2 more moves at a time, up to 14, wherever KataGo analyzed further.</p>
   </section>
 
   <section class="kz-setting">

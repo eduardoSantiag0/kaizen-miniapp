@@ -136,7 +136,7 @@ export class ExercisePageComponent {
   private readonly currentDepth = signal(4);
   /** The maxPlies argument playVertex/goDeeper expect — daily mode derives it from currentDepth (handoff section 7: `plies = min(1 + M, available)`); menu mode passes the default (10), which is provably identical to the old `min(5, ceil(len/2))` formula for every branch length exercise-tree.ts can ever produce. */
   private readonly effectiveMaxPlies = computed(() => (this.modeOn() === 'daily' ? 1 + this.currentDepth() : 10));
-  private readonly nextGoDeeperDepth = computed(() => Math.min(10, this.currentDepth() + 2));
+  private readonly nextGoDeeperDepth = computed(() => Math.min(14, this.currentDepth() + 2));
   /** Drives LineCompleteActions' "Go deeper" disabled state — shown but disabled once KataGo's stored analysis is exhausted (handoff section 6), never hidden. */
   readonly canGoDeeper = computed(() => {
     const line = this.line();
@@ -369,7 +369,7 @@ export class ExercisePageComponent {
     this.emitProgress(next);
   }
 
-  /** Daily mode's "Go deeper +2" (handoff section 7): raises the Continuation Depth by 2 (capped at 10) and reveals that much more of the already-chosen variant. No-op if canGoDeeper() was already false. */
+  /** Daily mode's "Go deeper +2" (handoff section 7): raises the Continuation Depth by 2 (capped at 14) and reveals that much more of the already-chosen variant. No-op if canGoDeeper() was already false. */
   onGoDeeper(): void {
     const line = this.line();
     if (!line || this.modeOn() !== 'daily') return;

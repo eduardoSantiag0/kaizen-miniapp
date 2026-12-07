@@ -7,8 +7,8 @@ import { TelegramService } from '../core/telegram.service';
 import { PaperBackgroundComponent } from '../shared/paper-background/paper-background.component';
 import { SeigaihaFillComponent } from '../shared/seigaiha-fill/seigaiha-fill.component';
 
-/** The example strip's 5 candidate points (handoff v4-kaizen-daily-practice section 5) — lettered the way game records mark alternatives, not tied to any real position. */
-const CANDIDATE_LETTERS = ['A', 'B', 'C', 'D', 'E'] as const;
+/** The example strip's 8 candidate points (handoff v4-kaizen-daily-practice section 5) — lettered the way game records mark alternatives, not tied to any real position. */
+const CANDIDATE_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
 
 /** Grid coordinates (0-indexed, 10 cols × 3 rows) for each lettered point — clustered near one spot, the way a game record marks alternatives branching from a single move, not spread evenly across the whole strip. */
 const CANDIDATE_POSITIONS: readonly { col: number; row: number }[] = [
@@ -17,6 +17,9 @@ const CANDIDATE_POSITIONS: readonly { col: number; row: number }[] = [
   { col: 4, row: 2 },
   { col: 6, row: 0 },
   { col: 6, row: 2 },
+  { col: 3, row: 1 },
+  { col: 7, row: 1 },
+  { col: 5, row: 0 },
 ];
 
 /** A few context stones (handoff section 5: "a few stones") so the strip reads as a real board position, not just floating letters. */
