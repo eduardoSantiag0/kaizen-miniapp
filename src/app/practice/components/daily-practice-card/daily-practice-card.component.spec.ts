@@ -67,6 +67,10 @@ class StubPracticeService extends PracticeService {
   override getStreak() {
     return of({ currentStreak: this.currentStreak, last7Days: [false, false, false, false, false, false, false] });
   }
+
+  override deleteSession() {
+    return of(undefined);
+  }
 }
 
 describe('DailyPracticeCardComponent', () => {

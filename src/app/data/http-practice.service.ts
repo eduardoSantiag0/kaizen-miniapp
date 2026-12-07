@@ -119,4 +119,8 @@ export class HttpPracticeService extends PracticeService {
   getStreak(): Observable<StreakInfo> {
     return this.http.get<StreakInfo>(`${environment.apiBaseUrl}${HttpPracticeService.BASE}/streak`, this.authHeaders);
   }
+
+  deleteSession(sessionId: string): Observable<void> {
+    return this.http.delete<void>(`${environment.apiBaseUrl}${HttpPracticeService.BASE}/sessions/${sessionId}`, this.authHeaders);
+  }
 }

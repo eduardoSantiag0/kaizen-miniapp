@@ -66,6 +66,10 @@ class StubPracticeService extends PracticeService {
   override getStreak() {
     return of(this.streak);
   }
+
+  override deleteSession() {
+    return of(undefined);
+  }
 }
 
 describe('PracticeCompleteComponent', () => {

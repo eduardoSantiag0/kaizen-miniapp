@@ -1,7 +1,10 @@
 :host {
   display: block;
   flex: 1 1 auto;
-  min-height: 48px;
+  /* On a long, scrollable page (many exercises/sessions) there's no leftover
+     flex space to grow into, so without a real floor this collapses to a
+     sliver instead of reaching all the way to the screen's bottom edge. */
+  min-height: 140px;
   background-image: url('/assets/seigaiha-light.jpg');
   background-position: bottom;
   background-repeat: no-repeat;

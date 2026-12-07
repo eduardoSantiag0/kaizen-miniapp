@@ -50,6 +50,10 @@ class StubPracticeService extends PracticeService {
   override getStreak() {
     return of({ currentStreak: 0, last7Days: [false, false, false, false, false, false, false] });
   }
+
+  override deleteSession() {
+    return of(undefined);
+  }
 }
 
 describe('PracticeSettingsComponent', () => {
