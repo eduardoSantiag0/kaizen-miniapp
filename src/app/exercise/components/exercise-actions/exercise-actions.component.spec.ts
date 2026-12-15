@@ -64,13 +64,13 @@ describe('ExerciseActionsComponent', () => {
     expect(fixture.componentInstance.events).toEqual(['doneSecondary']);
   });
 
-  it('stacks the two completion buttons full-width vertically instead of side-by-side (deliberate change)', () => {
+  it('lines up the completion buttons side by side instead of stacking them', () => {
     fixture.componentInstance.actions.set({ kind: 'correct' });
     fixture.detectChanges();
 
     const actionsEl = fixture.nativeElement.querySelector('.kz-actions') as HTMLElement;
     expect(actionsEl.classList.contains('kz-actions--stacked')).toBe(true);
-    expect(getComputedStyle(actionsEl).flexDirection).toBe('column');
+    expect(getComputedStyle(actionsEl).flexDirection).toBe('row');
 
     // Primary (Back to games) leads, secondary (Play again) follows — matches
     // the stated hierarchy: 3. primary action, 4. secondary action.

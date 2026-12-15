@@ -18,24 +18,26 @@
   gap: 8px;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--kz-content-safe-bottom, 0px));
 
-  /* Deliberate change, confirmed by the user, overriding HANDOFF's side-by-side
-     Correct row on purpose: the two completion actions stack full-width instead. */
+  /* Correct row: three actions (primary + Play again + Go deeper) side by side
+     instead of stacked — reverts the earlier full-width-stacked treatment now
+     that a third button would mean three 52px rows (156px+gaps), taller than
+     the side-by-side row ever was. */
   &--stacked {
-    flex-direction: column;
+    flex-wrap: wrap;
     /* More breathing room than the usual 16px here specifically: this gap follows
        the celebration badge/glow on KaizenMessage, not a plain mid-exercise message,
        so it gets a step above the other gaps on this screen rather than matching them. */
     margin-top: 24px;
 
-    /* Two FULL 52px buttons stacked (104px+gap) read as oversized/dominant in a way
-       a single 52px button or a side-by-side pair never did. Scoped to this stacked
-       case only — floors at 44px, this system's own minimum touch target, rather than
+    /* Three buttons in a row read as oversized/dominant at the full 52px height in a way
+       a single 52px button or a two-button row never did. Scoped to this case
+       only — floors at 44px, this system's own minimum touch target, rather than
        an arbitrary smaller number, and restores HANDOFF's original 16px (not 17px)
-       intent for the two-button Correct row, which got lost when it moved from
-       side-by-side to stacked. */
+       intent for the completion row. */
     .kz-btn {
       height: 44px;
       font-size: 16px;
+      flex: 1 1 auto;
     }
   }
 }

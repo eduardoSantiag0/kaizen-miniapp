@@ -7,10 +7,10 @@
       type="button"
       class="kz-line-complete-secondary"
       [disabled]="!goDeeperEnabled()"
-      [attr.aria-label]="goDeeperEnabled() ? 'Go deeper: +2 more moves' : 'Go deeper: no further analysis on this line'"
+      [attr.aria-label]="goDeeperEnabled() ? 'Go deeper: reveal the rest of this line' : 'Go deeper: no further analysis on this line'"
       (click)="goDeeper.emit()"
     >
-      Go deeper +2
+      Go deeper
     </button>
   </div>
 

@@ -138,11 +138,12 @@ export class ExercisePageComponent {
   private readonly currentDepth = signal(4);
   /** The maxPlies argument playVertex/goDeeper expect (handoff section 7: `plies = min(1 + M, available)`) — shared by both modes now that currentDepth is seeded per-mode. */
   private readonly effectiveMaxPlies = computed(() => 1 + this.currentDepth());
-  private readonly nextGoDeeperDepth = computed(() => Math.min(14, this.currentDepth() + 2));
-  /** Drives LineCompleteActions' "Go deeper" disabled state — shown but disabled once KataGo's stored analysis is exhausted (handoff section 6), never hidden. */
+  /** Go deeper jumps straight to the end of the line in one tap rather than +2 increments — 10 so `1 + 10 = 11` matches exercise-tree.ts's MAX_PLIES, the hard ceiling on any stored variant, so this always reveals everything available regardless of where currentDepth started. */
+  private static readonly GO_DEEPER_TARGET_DEPTH = 10;
+  /** Drives the completion row's "Go deeper" disabled state — shown but disabled once KataGo's stored analysis is exhausted (handoff section 6), never hidden. */
   readonly canGoDeeper = computed(() => {
     const line = this.line();
-    return !!line && hasMoreToGoDeeper(this.state(), line, 1 + this.nextGoDeeperDepth());
+    return !!line && hasMoreToGoDeeper(this.state(), line, 1 + ExercisePageComponent.GO_DEEPER_TARGET_DEPTH);
   });
 
   private solvedEmitted = false;
@@ -373,12 +374,12 @@ export class ExercisePageComponent {
     this.emitProgress(next);
   }
 
-  /** "Go deeper +2" (handoff section 7): raises the Continuation Depth by 2 (capped at 14) and reveals that much more of the already-chosen variant. No-op if canGoDeeper() was already false. Shared by both modes. */
+  /** "Go deeper": jumps straight to the end of the already-chosen variant in one tap (handoff section 7's +2 increments, replaced per later feedback). No-op if canGoDeeper() was already false. Shared by both modes. */
   onGoDeeper(): void {
     const line = this.line();
     if (!line) return;
 
-    const nextDepth = this.nextGoDeeperDepth();
+    const nextDepth = ExercisePageComponent.GO_DEEPER_TARGET_DEPTH;
     const next = goDeeper(this.state(), line, 1 + nextDepth);
     if (next === this.state()) return;
 
