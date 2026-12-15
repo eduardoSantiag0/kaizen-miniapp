@@ -13,6 +13,9 @@
 .kz-streak-strip-board {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  /* Oldest day always leftmost, today always rightmost — pinned explicitly so
+     Telegram's own WebView can't flip this via an RTL interface language. */
+  direction: ltr;
   align-items: center;
   justify-items: center;
   height: 96px;

@@ -3,7 +3,11 @@
     @for (day of strippedDays(); track $index) {
       <div class="kz-streak-strip-cell">
         @if (day.practiced) {
-          <span class="kz-streak-strip-stone" [class.kz-streak-strip-stone--today]="day.isToday">
+          <span
+            class="kz-streak-strip-stone"
+            [class.kz-streak-strip-stone--today]="day.isToday"
+            [style.opacity]="day.opacity"
+          >
             @if (day.isToday) {
               <span class="kz-streak-strip-dot"></span>
             }

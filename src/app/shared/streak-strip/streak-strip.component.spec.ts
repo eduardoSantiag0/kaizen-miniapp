@@ -49,6 +49,19 @@ describe('StreakStripComponent', () => {
     expect(label).toContain('today not finished yet');
   });
 
+  it('ramps stone opacity up from oldest (left) to today (right), so the strip reads left-to-right', () => {
+    const fixture = create([true, true, true, true, true, true, true]);
+    fixture.detectChanges();
+
+    const stones = Array.from(fixture.nativeElement.querySelectorAll('.kz-streak-strip-stone')) as HTMLElement[];
+    const opacities = stones.map((el) => Number(el.style.opacity));
+    expect(opacities[0]).toBeLessThan(opacities[6]);
+    expect(opacities[6]).toBe(1);
+    for (let i = 1; i < opacities.length; i++) {
+      expect(opacities[i]).toBeGreaterThan(opacities[i - 1]);
+    }
+  });
+
   it('a past missed day has no mark at all, unlike today', () => {
     const fixture = create([false, true, true, true, true, true, false]);
     fixture.detectChanges();

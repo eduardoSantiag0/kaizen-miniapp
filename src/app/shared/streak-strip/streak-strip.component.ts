@@ -9,6 +9,8 @@ interface StrippedDay {
   isToday: boolean;
   weekdayLetter: string;
   weekdayName: string;
+  /** Oldest (leftmost) stone fades in at 0.45, ramping up to full strength at today (rightmost) — without it, today's own dot drew the eye first and made the strip read right-to-left instead of in chronological order. */
+  opacity: number;
 }
 
 /**
@@ -40,6 +42,7 @@ export class StreakStripComponent {
         isToday: offsetFromToday === 0,
         weekdayLetter: WEEKDAY_LETTERS[weekday],
         weekdayName: WEEKDAY_NAMES[weekday],
+        opacity: practiced.length > 1 ? 0.45 + 0.55 * (index / (practiced.length - 1)) : 1,
       };
     });
   });
