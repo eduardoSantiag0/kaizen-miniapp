@@ -132,10 +132,12 @@ export class ExercisePageComponent {
   /** Label for the 'done' phase's primary action — swaps automatically, no external override needed. Menu mode only. */
   readonly correctSecondaryLabel = computed(() => (this.hasNext() ? 'Next exercise' : 'Back to games'));
 
-  /** Continuation Depth as it currently stands for this exercise — starts at `depth()`, rises by Go deeper taps, resets to `depth()` on Try another line. Daily mode only. */
+  /** Menu mode has no Continuation Depth preference — this is the base currentDepth loadGame()/onReset() fall back to there, chosen so `1 + 9 = 10` matches the old flat-10 reveal exactly before any Go deeper tap. */
+  private static readonly MENU_INITIAL_DEPTH = 9;
+  /** Continuation Depth as it currently stands for this exercise — starts at `depth()` (daily) or MENU_INITIAL_DEPTH (menu), rises by Go deeper taps, resets on Try another line/Reset. */
   private readonly currentDepth = signal(4);
-  /** The maxPlies argument playVertex/goDeeper expect — daily mode derives it from currentDepth (handoff section 7: `plies = min(1 + M, available)`); menu mode passes the default (10), which is provably identical to the old `min(5, ceil(len/2))` formula for every branch length exercise-tree.ts can ever produce. */
-  private readonly effectiveMaxPlies = computed(() => (this.modeOn() === 'daily' ? 1 + this.currentDepth() : 10));
+  /** The maxPlies argument playVertex/goDeeper expect (handoff section 7: `plies = min(1 + M, available)`) — shared by both modes now that currentDepth is seeded per-mode. */
+  private readonly effectiveMaxPlies = computed(() => 1 + this.currentDepth());
   private readonly nextGoDeeperDepth = computed(() => Math.min(14, this.currentDepth() + 2));
   /** Drives LineCompleteActions' "Go deeper" disabled state — shown but disabled once KataGo's stored analysis is exhausted (handoff section 6), never hidden. */
   readonly canGoDeeper = computed(() => {
@@ -281,10 +283,12 @@ export class ExercisePageComponent {
     this.solvedEmitted = false;
     // Read the saved position only when opening the exercise.
     const progress = untracked(() => this.progress());
-    this.deepening = progress?.deepening ?? false;
-    this.currentDepth.set(progress?.currentDepth ?? untracked(() => this.depthOn()));
-
     const isDaily = this.modeOn() === 'daily';
+    this.deepening = progress?.deepening ?? false;
+    this.currentDepth.set(
+      progress?.currentDepth ??
+        untracked(() => (isDaily ? this.depthOn() : ExercisePageComponent.MENU_INITIAL_DEPTH)),
+    );
     const loaded$: Observable<LoadedExercise | LoadedExercise[]> = isDaily
       ? this.loadDailyExercise(phase, sgf)
       : this.gameHistory.getGameHistory(gameId).pipe(map((dto) => loadExerciseCollection(dto, this.sgfParser)));
@@ -358,21 +362,21 @@ export class ExercisePageComponent {
     }
   }
 
-  /** Menu mode's Reset tool, and daily mode's "Try another line" (handoff section 6: "goes back to the starting position with the depth reset to the setting"). */
+  /** Menu mode's Reset tool, and daily mode's "Try another line" (handoff section 6: "goes back to the starting position with the depth reset to the setting") — both reset currentDepth to their own mode's base, undoing any Go deeper taps. */
   onReset(): void {
     const line = this.line();
     if (!line) return;
-    if (this.modeOn() === 'daily') this.currentDepth.set(this.depthOn());
+    this.currentDepth.set(this.modeOn() === 'daily' ? this.depthOn() : ExercisePageComponent.MENU_INITIAL_DEPTH);
     this.deepening = false;
     const next = resetExercise(line);
     this.state.set(next);
     this.emitProgress(next);
   }
 
-  /** Daily mode's "Go deeper +2" (handoff section 7): raises the Continuation Depth by 2 (capped at 14) and reveals that much more of the already-chosen variant. No-op if canGoDeeper() was already false. */
+  /** "Go deeper +2" (handoff section 7): raises the Continuation Depth by 2 (capped at 14) and reveals that much more of the already-chosen variant. No-op if canGoDeeper() was already false. Shared by both modes. */
   onGoDeeper(): void {
     const line = this.line();
-    if (!line || this.modeOn() !== 'daily') return;
+    if (!line) return;
 
     const nextDepth = this.nextGoDeeperDepth();
     const next = goDeeper(this.state(), line, 1 + nextDepth);

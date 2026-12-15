@@ -55,9 +55,11 @@
   }
 
   <!-- Daily mode hands the 'correct' kind off to LineCompleteActions (Try
-       another line / Go deeper / Next exercise — handoff section 6) instead
-       of ExerciseActions' plain Play again/Back to games pair; every other
-       kind (tryAgain, loading, error screens) is shared by both modes. -->
+       another line / Go deeper / Next exercise — handoff section 6); menu
+       mode keeps ExerciseActions' own Play again/Back to games pair, with its
+       own Go deeper button alongside (same canGoDeeper()/onGoDeeper() as
+       daily). Every other kind (tryAgain, loading, error screens) is shared
+       by both modes. -->
   @if (mode() === 'daily' && actions().kind === 'correct') {
     <kz-line-complete-actions
       [isLastExercise]="isLastExercise()"
@@ -70,11 +72,13 @@
     <kz-exercise-actions
       [actions]="actions()"
       [correctSecondaryLabel]="correctSecondaryLabel()"
+      [goDeeperEnabled]="canGoDeeper()"
       (tryAgain)="onUndo()"
       (playAgain)="onReset()"
       (backToGames)="backToGames()"
       (doneSecondary)="onDoneSecondary()"
       (retryLoad)="onRetryLoad()"
+      (goDeeper)="onGoDeeper()"
     />
   }
 

@@ -12,6 +12,8 @@ export class ExerciseActionsComponent {
   readonly actions = input.required<ActionsCopy>();
   /** Label for the 'done' phase's secondary button — "Back to games" from the menu, swappable for a future session mode. */
   readonly correctSecondaryLabel = input('Back to games');
+  /** Shown but disabled at 40% opacity once KataGo's stored analysis is exhausted — never hidden (same convention as LineCompleteActionsComponent's Go deeper button). */
+  readonly goDeeperEnabled = input(true);
 
   readonly tryAgain = output<void>();
   readonly playAgain = output<void>();
@@ -20,6 +22,7 @@ export class ExerciseActionsComponent {
   readonly doneSecondary = output<void>();
   /** Re-fetches the game on the 'error' screen (transient load failure) — distinct from backToGames, which 'sgfError' (unreadable record) still uses since retrying a corrupt SGF can't help. */
   readonly retryLoad = output<void>();
+  readonly goDeeper = output<void>();
 
   /**
    * Mobile-UX's thumb-reach fix, take two (the original used position: sticky,

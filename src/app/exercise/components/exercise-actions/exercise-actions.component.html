@@ -16,6 +16,15 @@
       <button type="button" class="kz-btn kz-btn--outline kz-btn--full kz-btn--enter" (click)="playAgain.emit()">
         Play again
       </button>
+      <button
+        type="button"
+        class="kz-btn kz-btn--outline kz-btn--full kz-btn--enter"
+        [disabled]="!goDeeperEnabled()"
+        [attr.aria-label]="goDeeperEnabled() ? 'Go deeper: +2 more moves' : 'Go deeper: no further analysis on this line'"
+        (click)="goDeeper.emit()"
+      >
+        Go deeper +2
+      </button>
     }
     @case ('loading') {
       <button type="button" class="kz-btn kz-btn--disabled" disabled>Loading…</button>
