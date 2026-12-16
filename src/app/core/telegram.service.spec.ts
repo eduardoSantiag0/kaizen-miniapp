@@ -17,7 +17,11 @@ function mockWebApp(overrides: Partial<TelegramWebApp> = {}): TelegramWebApp {
     contentSafeAreaInset: { top: 0, bottom: 0, left: 0, right: 0 },
     viewportHeight: 600,
     viewportStableHeight: 600,
-    HapticFeedback: { notificationOccurred: jasmine.createSpy(), impactOccurred: jasmine.createSpy() },
+    HapticFeedback: {
+      notificationOccurred: jasmine.createSpy(),
+      impactOccurred: jasmine.createSpy(),
+      selectionChanged: jasmine.createSpy(),
+    },
     BackButton: {
       isVisible: false,
       show: jasmine.createSpy(),
@@ -61,6 +65,7 @@ describe('TelegramService', () => {
     expect(() => service.setHeaderColor('#000')).not.toThrow();
     expect(() => service.disableVerticalSwipes()).not.toThrow();
     expect(() => service.notificationHaptic('success')).not.toThrow();
+    expect(() => service.selectionHaptic()).not.toThrow();
     expect(() => service.showBackButton(() => {})).not.toThrow();
   });
 
@@ -108,6 +113,9 @@ describe('TelegramService', () => {
 
     service.notificationHaptic('error');
     expect(window.Telegram!.WebApp.HapticFeedback.notificationOccurred).toHaveBeenCalledWith('error');
+
+    service.selectionHaptic();
+    expect(window.Telegram!.WebApp.HapticFeedback.selectionChanged).toHaveBeenCalled();
 
     service.showBackButton(() => {});
     expect(window.Telegram!.WebApp.BackButton.show).toHaveBeenCalled();

@@ -1,5 +1,5 @@
 <div class="kz-context">
-  @if (showBack() || countLabel()) {
+  @if (showBack() || countLabel() || phaseOptions()) {
     <div class="kz-context-back-row">
       @if (showBack()) {
         <button type="button" class="kz-back" aria-label="Back" (click)="back.emit()">
@@ -9,7 +9,28 @@
           {{ backLabel() }}
         </button>
       }
-      @if (countLabel()) {
+      @if (phaseOptions()) {
+        <div class="kz-phase-picker" role="radiogroup" aria-label="Game phase">
+          @for (option of phaseButtons(); track option.phase) {
+            <button
+              type="button"
+              role="radio"
+              class="kz-phase-option"
+              [class.kz-phase-option--selected]="option.selected"
+              [attr.aria-checked]="option.selected"
+              [attr.aria-disabled]="option.disabled"
+              [attr.aria-label]="option.ariaLabel"
+              [attr.data-phase]="option.phase"
+              [disabled]="option.disabled"
+              [tabIndex]="option.tabIndex"
+              (click)="selectPhase(option.phase)"
+              (keydown)="onPhaseKeydown($event)"
+            >
+              <span class="kz-phase-pill">{{ option.label }}</span>
+            </button>
+          }
+        </div>
+      } @else if (countLabel()) {
         <span class="kz-context-count" [attr.aria-label]="countAriaLabel() ?? countLabel()">{{ countLabel() }}</span>
       }
     </div>

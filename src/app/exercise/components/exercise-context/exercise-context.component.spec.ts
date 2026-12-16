@@ -36,4 +36,101 @@ describe('ExerciseContextComponent', () => {
 
     expect(events.length).toBe(1);
   });
+
+  describe('phase picker (handoff v6-2-kaizen-phase-picker)', () => {
+    function phaseButtons(): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('.kz-phase-option'));
+    }
+
+    function setPhases(selected: 'opening' | 'middlegame' | 'endgame' = 'middlegame'): void {
+      fixture.componentRef.setInput('phaseOptions', [
+        { phase: 'opening', available: true, moveNumber: 21 },
+        { phase: 'middlegame', available: true, moveNumber: 75 },
+        { phase: 'endgame', available: false, moveNumber: null },
+      ]);
+      fixture.componentRef.setInput('selectedPhase', selected);
+      fixture.detectChanges();
+    }
+
+    it('renders the three phases in order, with the unavailable one disabled', () => {
+      create();
+      setPhases();
+
+      const buttons = phaseButtons();
+      expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Opening', 'Middlegame', 'Endgame']);
+      expect(buttons[2].disabled).toBe(true);
+      expect(buttons[0].disabled).toBe(false);
+    });
+
+    it('marks the selected phase checked, with an accessible name that includes its move number', () => {
+      create();
+      setPhases('middlegame');
+
+      const buttons = phaseButtons();
+      expect(buttons[1].getAttribute('aria-checked')).toBe('true');
+      expect(buttons[1].getAttribute('aria-label')).toBe('Middlegame, move 75');
+      expect(buttons[0].getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('names an unavailable phase as having no big mistake, instead of a move number', () => {
+      create();
+      setPhases();
+
+      expect(phaseButtons()[2].getAttribute('aria-label')).toBe('Endgame: no big mistake in this phase');
+    });
+
+    it('replaces countLabel with the picker when both are given', () => {
+      create();
+      fixture.componentRef.setInput('countLabel', '1 / 3');
+      setPhases();
+
+      expect(fixture.nativeElement.querySelector('.kz-context-count')).toBeNull();
+      expect(phaseButtons().length).toBe(3);
+    });
+
+    it('emits phaseChange when an available, unselected phase is clicked', () => {
+      create();
+      setPhases('middlegame');
+
+      const events: string[] = [];
+      fixture.componentInstance.phaseChange.subscribe((phase) => events.push(phase));
+      phaseButtons()[0].click();
+
+      expect(events).toEqual(['opening']);
+    });
+
+    it('does nothing when the already-selected phase is clicked', () => {
+      create();
+      setPhases('middlegame');
+
+      const events: string[] = [];
+      fixture.componentInstance.phaseChange.subscribe((phase) => events.push(phase));
+      phaseButtons()[1].click();
+
+      expect(events).toEqual([]);
+    });
+
+    it('ArrowRight moves to the next available phase, skipping the disabled one', () => {
+      create();
+      setPhases('middlegame');
+
+      const events: string[] = [];
+      fixture.componentInstance.phaseChange.subscribe((phase) => events.push(phase));
+      phaseButtons()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+
+      // middlegame -> endgame (disabled) -> wraps to opening
+      expect(events).toEqual(['opening']);
+    });
+
+    it('ArrowLeft moves to the previous available phase', () => {
+      create();
+      setPhases('middlegame');
+
+      const events: string[] = [];
+      fixture.componentInstance.phaseChange.subscribe((phase) => events.push(phase));
+      phaseButtons()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+
+      expect(events).toEqual(['opening']);
+    });
+  });
 });

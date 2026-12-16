@@ -90,6 +90,8 @@ describe('buildExerciseTree', () => {
 
     const tree = buildExerciseTree(root);
     expect(tree.previousMove).toBeNull();
+    // No preceding moves to count, same as previousMove (handoff v6-2-kaizen-phase-picker: "leave it out otherwise").
+    expect(tree.moveNumber).toBeNull();
     expect(tree.setupBoard.get([2, 2])).toBe(1); // cc, AB
     expect(tree.setupBoard.get([6, 6])).toBe(-1); // gg, AW
     // Nothing beyond the AB/AW setup is on the board — confirms the preceding-moves
@@ -106,6 +108,7 @@ describe('buildExerciseTree', () => {
     const tree = buildExerciseTree(root);
 
     expect(tree.previousMove).toEqual({ sign: -1, vertex: [6, 2] }); // gc, White
+    expect(tree.moveNumber).toBe(1); // one real-game move (W[gc]) before this juncture
     expect(tree.setupBoard.get([6, 2])).toBe(-1); // the replayed stone is actually on the board
     expect(tree.setupBoard.get([2, 2])).toBe(1); // cc, AB — still there too
     expect(tree.variants[0].plies.map((p) => p.vertex)).toEqual([

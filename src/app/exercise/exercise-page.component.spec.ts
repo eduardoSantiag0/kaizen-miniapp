@@ -684,4 +684,112 @@ describe('ExercisePageComponent', () => {
 
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
+
+  describe('phase picker (handoff v6-2-kaizen-phase-picker)', () => {
+    // W[gc] is one real-game move before the branch point — previousMove/moveNumber = 1.
+    // variant[0] (ec/fc/ed/fd) runs 2 rounds, same shape as BRANCHING_SGF, so the
+    // first correct move lands on 'reply' rather than finishing the line outright.
+    const OPENING_WITH_MOVE_SGF =
+      '(;FF[4]SZ[9]AB[cc]PB[du]BR[5k]PW[kitsune77]WR[4k]PC[OGS]PL[B];W[gc](;B[ec];W[fc];B[ed];W[fd])(;B[fc])(;B[hc]))';
+
+    function createThreePhaseFixture(): ComponentFixture<ExercisePageComponent> {
+      stubHistory.dto = {
+        ...stubHistory.dto,
+        openingAnalysed: OPENING_WITH_MOVE_SGF,
+        middlegameAnalysed: BRANCHING_SGF,
+        endgameAnalysed: null, // no SGF at all for this phase — unavailable
+      };
+      return createFixture();
+    }
+
+    it('opens on the first available phase in game order, with the others flagged by availability and move number', () => {
+      createThreePhaseFixture().detectChanges();
+
+      expect(fixture.componentInstance.selectedPhase()).toBe('opening');
+      expect(fixture.componentInstance.phaseOptions()).toEqual([
+        { phase: 'opening', available: true, moveNumber: 1 },
+        { phase: 'middlegame', available: true, moveNumber: null },
+        { phase: 'endgame', available: false, moveNumber: null },
+      ]);
+    });
+
+    it("appends the real game's move number to metaText in menu mode, when known", () => {
+      createThreePhaseFixture().detectChanges();
+      expect(fixture.componentInstance.metaText()).toBe('du 5k vs kitsune77 4k · OGS · move 1');
+    });
+
+    it('renders the picker in the DOM as a radiogroup', () => {
+      createThreePhaseFixture().detectChanges();
+
+      const picker = fixture.nativeElement.querySelector('.kz-phase-picker');
+      expect(picker).not.toBeNull();
+      expect(picker.getAttribute('role')).toBe('radiogroup');
+    });
+
+    it('is null on a failed load — the picker stays hidden on the error screen', () => {
+      stubHistory.failuresRemaining = 1;
+      createFixture().detectChanges();
+
+      expect(fixture.componentInstance.state().screen).toBe('error');
+      expect(fixture.componentInstance.phaseOptions()).toBeNull();
+    });
+
+    it('onPhaseChange switches to the tapped phase, starting it fresh, and fires a selection haptic', () => {
+      const telegram = TestBed.inject(TelegramService);
+      spyOn(telegram, 'selectionHaptic');
+      createThreePhaseFixture().detectChanges();
+
+      fixture.componentInstance.onPhaseChange('middlegame');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.selectedPhase()).toBe('middlegame');
+      expect(fixture.componentInstance.state().phase).toBe('play');
+      expect(fixture.componentInstance.state().step).toBe(1);
+      expect(telegram.selectionHaptic).toHaveBeenCalled();
+    });
+
+    it('does nothing when the already-selected phase is picked — no haptic, no state change', () => {
+      const telegram = TestBed.inject(TelegramService);
+      spyOn(telegram, 'selectionHaptic');
+      createThreePhaseFixture().detectChanges();
+
+      const stateBefore = fixture.componentInstance.state();
+      fixture.componentInstance.onPhaseChange('opening');
+
+      expect(fixture.componentInstance.state()).toBe(stateBefore);
+      expect(telegram.selectionHaptic).not.toHaveBeenCalled();
+    });
+
+    it("remembers each phase's in-progress position in memory, so switching back resumes instead of restarting", fakeAsync(() => {
+      createThreePhaseFixture().detectChanges();
+
+      fixture.componentInstance.onVertexTap([4, 2]); // ec, opening's correct first move
+      fixture.detectChanges();
+      expect(fixture.componentInstance.state().phase).toBe('reply');
+
+      fixture.componentInstance.onPhaseChange('middlegame');
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedPhase()).toBe('middlegame');
+      expect(fixture.componentInstance.state().phase).toBe('play'); // never visited before — starts fresh
+
+      fixture.componentInstance.onPhaseChange('opening');
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedPhase()).toBe('opening');
+      expect(fixture.componentInstance.state().phase).toBe('reply'); // resumed, not reset
+      expect(fixture.componentInstance.state().board.get([4, 2])).toBe(1); // ec is still on the board
+
+      tick(900); // flush the opponent-reply timer this resumed 'reply' state reschedules
+    }));
+
+    it('does not carry phase memory across a fresh load (e.g. a session wrapper moving to a different game)', () => {
+      createThreePhaseFixture().detectChanges();
+      fixture.componentInstance.onPhaseChange('middlegame');
+      fixture.detectChanges();
+
+      fixture.componentRef.setInput('gameId', 'another-game');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.selectedPhase()).toBe('opening');
+    });
+  });
 });

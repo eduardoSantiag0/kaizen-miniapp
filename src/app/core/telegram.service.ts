@@ -117,6 +117,11 @@ export class TelegramService {
     this.webApp?.HapticFeedback.notificationOccurred(type);
   }
 
+  /** The phase picker's own feedback on a successful pick (handoff v6-2-kaizen-phase-picker) — a lighter tap than notificationHaptic, matching Telegram's own convention for picking among options rather than a pass/fail result. */
+  selectionHaptic(): void {
+    this.webApp?.HapticFeedback.selectionChanged();
+  }
+
   /** No-ops (callback never fires) when the script hasn't loaded at all — same degrade-to-no-op convention as every other member here. */
   showPopup(params: TelegramPopupParams, callback: (buttonId: string | undefined) => void): void {
     this.webApp?.showPopup(params, callback);

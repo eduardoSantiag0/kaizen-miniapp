@@ -19,6 +19,8 @@ export interface ExerciseTree {
   opponentSign: 1 | -1;
   /** The real game's own last move before this juncture (the move leading into setupBoard's position) — display-only, marked with the same dot as an in-exercise last move. Null when the branch point sits directly at the SGF root, with no move chain before it (every games_test/ fixture today). */
   previousMove: ExercisePly | null;
+  /** How many of the real game's own moves led into this position (previousMove's own move number) — the phase picker's "Opening, move 21" and the menu-mode meta line's "· move N" (handoff v6-2-kaizen-phase-picker). Null exactly when previousMove is, i.e. the branch point sits directly at the SGF root. */
+  moveNumber: number | null;
   /**
    * Every sibling at the branch point, ranked best-first — KatagoAssembler
    * (kaizan-companion) already sorts KataGo's own top candidates by rank
@@ -79,6 +81,7 @@ export function buildExerciseTree(root: SgfNode): ExerciseTree {
     userSign,
     opponentSign,
     previousMove,
+    moveNumber: positionMoves.length || null,
     variants,
   };
 }

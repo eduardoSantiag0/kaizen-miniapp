@@ -43,7 +43,11 @@ describe('SafeAreaService', () => {
         contentSafeAreaInset: { top: 56, bottom: 0, left: 0, right: 0 },
         viewportHeight: 600,
         viewportStableHeight: 600,
-        HapticFeedback: { notificationOccurred: jasmine.createSpy(), impactOccurred: jasmine.createSpy() },
+        HapticFeedback: {
+          notificationOccurred: jasmine.createSpy(),
+          impactOccurred: jasmine.createSpy(),
+          selectionChanged: jasmine.createSpy(),
+        },
         BackButton: {
           isVisible: false,
           show: jasmine.createSpy(),

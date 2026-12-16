@@ -16,6 +16,9 @@
     [backLabel]="backLabel()"
     [countLabel]="sessionPosition()"
     [countAriaLabel]="sessionLabel()"
+    [phaseOptions]="phaseOptions()"
+    [selectedPhase]="selectedPhase()"
+    (phaseChange)="onPhaseChange($event)"
     (back)="backToGames()"
   />
 

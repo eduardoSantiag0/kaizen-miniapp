@@ -7,7 +7,7 @@ import { GameHistoryService } from '../data/game-history.service';
 import type { GamePhase } from '../data/game-history.model';
 import { SgfParserService } from '../sgf/sgf-parser.service';
 import { TelegramService } from '../core/telegram.service';
-import { ExerciseContextComponent } from './components/exercise-context/exercise-context.component';
+import { ExerciseContextComponent, type ExercisePhaseOption } from './components/exercise-context/exercise-context.component';
 import { GobanViewComponent } from './components/goban-view/goban-view.component';
 import { ExerciseToolsComponent } from './components/exercise-tools/exercise-tools.component';
 import { KaizenMessageComponent } from './components/kaizen-message/kaizen-message.component';
@@ -17,7 +17,7 @@ import { SeigaihaFillComponent } from '../shared/seigaiha-fill/seigaiha-fill.com
 import { PaperBackgroundComponent } from '../shared/paper-background/paper-background.component';
 import { actionsFor, actionsForScreen, messageFor, messageForScreen, turnLineText } from './exercise-copy';
 import { UnreadableExerciseError, type ExerciseTree } from './exercise-tree';
-import { loadExerciseCollection, loadExerciseFromSgf, type LoadedExercise } from './exercise-source';
+import { PHASE_ORDER, loadExerciseCollection, loadExerciseFromSgf, type LoadedExercise } from './exercise-source';
 import {
   canUndo,
   exerciseProgress,
@@ -132,6 +132,33 @@ export class ExercisePageComponent {
   /** Label for the 'done' phase's primary action — swaps automatically, no external override needed. Menu mode only. */
   readonly correctSecondaryLabel = computed(() => (this.hasNext() ? 'Next exercise' : 'Back to games'));
 
+  /**
+   * The phase picker (handoff v6-2-kaizen-phase-picker): every phase in
+   * PHASE_ORDER, flagged available when loadExerciseCollection actually kept
+   * it. null while the collection hasn't loaded yet (or failed to) — hides
+   * the picker on the loading/error screens — and in daily mode, which has
+   * no collection to pick a phase from.
+   */
+  readonly phaseOptions = computed<ExercisePhaseOption[] | null>(() => {
+    if (this.modeOn() !== 'menu') return null;
+    const collection = this.collection();
+    if (!collection.length) return null;
+    return PHASE_ORDER.map((phase) => {
+      const found = collection.find((ex) => ex.phase === phase);
+      return { phase, available: !!found, moveNumber: found?.line.moveNumber ?? null };
+    });
+  });
+  readonly selectedPhase = computed<GamePhase | null>(() => this.exercise()?.phase ?? null);
+  /**
+   * In-memory only, per the active gameId — switching phases via the picker
+   * saves the phase being left so coming back to it resumes rather than
+   * restarts; a fresh loadGame() (new game, or a session wrapper rebinding
+   * gameId) clears it, and nothing here survives navigating away from the
+   * page. Keyed by collectionIndex, not GamePhase, since that's already the
+   * collection's own stable per-exercise identity.
+   */
+  private readonly phaseMemory = new Map<number, { state: ExerciseState; currentDepth: number; deepening: boolean }>();
+
   /** Menu mode has no Continuation Depth preference — this is the base currentDepth loadGame()/onReset() fall back to there, chosen so `1 + 9 = 10` matches the old flat-10 reveal exactly before any Go deeper tap. */
   private static readonly MENU_INITIAL_DEPTH = 9;
   /** Continuation Depth as it currently stands for this exercise — starts at `depth()` (daily) or MENU_INITIAL_DEPTH (menu), rises by Go deeper taps, resets on Try another line/Reset. */
@@ -168,7 +195,12 @@ export class ExercisePageComponent {
     const exercise = this.exercise();
     if (!exercise) return '';
     const players = exercise.blackLabel ? `${exercise.blackLabel} vs ${exercise.whiteLabel}` : `vs ${exercise.whiteLabel}`;
-    return exercise.server ? `${players} · ${exercise.server}` : players;
+    const base = exercise.server ? `${players} · ${exercise.server}` : players;
+    // Menu mode only (handoff v6-2-kaizen-phase-picker section 3): tells the
+    // user where in the real game this phase's exercise starts, e.g. "· move
+    // 75" — daily/random practice have no single underlying game position.
+    const moveNumber = exercise.line.moveNumber;
+    return this.modeOn() === 'menu' && moveNumber !== null ? `${base} · move ${moveNumber}` : base;
   });
 
   /** Where the in-page back link goes, by name (handoff v6-1-kaizen-app-layout section 4) — the actual navigation is still backToGames(). */
@@ -282,6 +314,13 @@ export class ExercisePageComponent {
     this.state.update((s) => ({ ...s, screen: 'loading' }));
     clearTimeout(this.replyTimer);
     this.solvedEmitted = false;
+    // A fresh load (new gameId, or a session wrapper rebinding phase/sgf) starts
+    // a new phase-memory lifetime — stale saved positions from whatever this
+    // component last showed must not leak into it. Also hides the phase picker
+    // (phaseOptions) until the new collection is in, per the handoff.
+    this.collection.set([]);
+    this.collectionIndex.set(0);
+    this.phaseMemory.clear();
     // Read the saved position only when opening the exercise.
     const progress = untracked(() => this.progress());
     const isDaily = this.modeOn() === 'daily';
@@ -424,12 +463,49 @@ export class ExercisePageComponent {
     this.doneSecondaryAction.emit();
 
     if (this.hasNext()) {
-      this.collectionIndex.update((i) => i + 1);
-      const next = this.exercise();
-      if (next) this.state.set(initExerciseState(next.line));
+      this.rememberCurrentPhase();
+      this.goToCollectionIndex(this.collectionIndex() + 1);
     } else {
       this.backToGames();
     }
+  }
+
+  /**
+   * The phase picker's own output (handoff v6-2-kaizen-phase-picker section
+   * 3): a no-op when the phase isn't in the collection (shouldn't happen —
+   * ExerciseContext only offers available phases) or already selected.
+   */
+  onPhaseChange(phase: GamePhase): void {
+    const targetIndex = this.collection().findIndex((ex) => ex.phase === phase);
+    if (targetIndex === -1 || targetIndex === this.collectionIndex()) return;
+
+    this.rememberCurrentPhase();
+    this.goToCollectionIndex(targetIndex);
+    this.telegram.selectionHaptic();
+  }
+
+  /** Saves the current phase's in-progress position into phaseMemory before leaving it, so goToCollectionIndex can resume it later instead of restarting it. */
+  private rememberCurrentPhase(): void {
+    this.phaseMemory.set(this.collectionIndex(), {
+      state: this.state(),
+      currentDepth: this.currentDepth(),
+      deepening: this.deepening,
+    });
+  }
+
+  /** Switches to another exercise already in the collection — resuming it from phaseMemory if this page visited it before, starting it fresh otherwise. Shared by "Next exercise" (onDoneSecondary) and the phase picker (onPhaseChange). */
+  private goToCollectionIndex(index: number): void {
+    const target = this.collection()[index];
+    if (!target) return;
+
+    clearTimeout(this.replyTimer);
+    this.collectionIndex.set(index);
+    const saved = this.phaseMemory.get(index);
+    this.currentDepth.set(saved?.currentDepth ?? ExercisePageComponent.MENU_INITIAL_DEPTH);
+    this.deepening = saved?.deepening ?? false;
+    const nextState = saved?.state ?? initExerciseState(target.line);
+    this.state.set(nextState);
+    if (nextState.phase === 'reply') this.scheduleOpponentReply(target.line);
   }
 
   private afterMove(next: ExerciseState, line: ExerciseTree): void {

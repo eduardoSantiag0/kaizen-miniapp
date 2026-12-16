@@ -13,8 +13,14 @@ export interface LoadedExercise {
   server: string;
 }
 
-/** Chronological order — also the order "Next" steps through once inside an exercise. games_test/ convention — see module doc below. */
-const PHASE_ORDER: GamePhase[] = ['opening', 'middlegame', 'endgame'];
+/**
+ * Chronological order — also the order "Next" steps through once inside an
+ * exercise, and the fixed left-to-right order of the phase picker's three
+ * options (handoff v6-2-kaizen-phase-picker), regardless of which phases
+ * actually produced a usable exercise. games_test/ convention — see module
+ * doc below.
+ */
+export const PHASE_ORDER: GamePhase[] = ['opening', 'middlegame', 'endgame'];
 
 /**
  * games_test/ mock convention: GameHistoryDto carries all three phase SGFs,

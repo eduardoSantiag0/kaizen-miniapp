@@ -32,6 +32,51 @@
   color: var(--kz-ink);
 }
 
+/* Track: 2px padding + the option's 28px flow height (see below) + 2px = 32px, matching the back row's own min-height. */
+.kz-phase-picker {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--kz-bar-bg);
+  box-shadow: inset 0 0 0 1px var(--kz-bar-edge);
+}
+
+/* 44px tap area, but -8px top/bottom margin pulls its flow footprint back down
+   to 28px — the same "bigger tap target without a bigger row" trick as .kz-back. */
+.kz-phase-option {
+  height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.kz-phase-pill {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  font: 600 13px/18px 'IBM Plex Sans', sans-serif;
+  color: var(--kz-hint);
+  white-space: nowrap;
+}
+
+.kz-phase-option--selected .kz-phase-pill {
+  background: var(--kz-primary);
+  color: var(--kz-on-primary);
+}
+
 .kz-progress {
   margin-top: 4px;
 }

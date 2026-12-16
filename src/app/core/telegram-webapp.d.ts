@@ -10,6 +10,7 @@ export interface TelegramSafeAreaInset {
 export interface TelegramHapticFeedback {
   notificationOccurred(type: 'error' | 'success' | 'warning'): void;
   impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
+  selectionChanged(): void;
 }
 
 export interface TelegramBackButton {

@@ -89,7 +89,7 @@ export class DailyPracticeHomeComponent {
 
   /** Primary button label: Start/Continue practice, or (once done) More exercises. */
   readonly primaryLabel = computed(() => {
-    if (this.isComplete()) return this.startingRound() ? 'Loading exercises?' : 'More exercises';
+    if (this.isComplete()) return this.startingRound() ? 'Loading exercises…' : 'More exercises';
     return this.hasStarted() ? 'Continue practice' : 'Start practice';
   });
   readonly primaryDisabled = computed(() => this.isComplete() && this.startingRound());
