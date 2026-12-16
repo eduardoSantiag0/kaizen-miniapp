@@ -191,16 +191,24 @@ export class ExercisePageComponent {
   });
 
   readonly line = computed(() => this.exercise()?.line ?? null);
-  readonly metaText = computed(() => {
+  /**
+   * The players line's Black name (handoff v6-3-kaizen-player-stones section
+   * 5) — '' only when there's no exercise at all yet (loading/error), which
+   * ExerciseContext reads as "hide the whole players line." Once an exercise
+   * exists, falls back to the colour's own name instead of staying blank, so
+   * its stone always has something next to it (section 3).
+   */
+  readonly blackLabel = computed(() => this.exercise()?.blackLabel || (this.exercise() ? 'Black' : ''));
+  /** Falls back to "White" the same way blackLabel falls back to "Black". */
+  readonly whiteLabel = computed(() => this.exercise()?.whiteLabel || (this.exercise() ? 'White' : ''));
+  /** " · server · move N", appended after whiteLabel inside its own truncating span — the move only in menu mode, when known (handoff v6-2-kaizen-phase-picker section 3). */
+  readonly metaTail = computed(() => {
     const exercise = this.exercise();
     if (!exercise) return '';
-    const players = exercise.blackLabel ? `${exercise.blackLabel} vs ${exercise.whiteLabel}` : `vs ${exercise.whiteLabel}`;
-    const base = exercise.server ? `${players} · ${exercise.server}` : players;
-    // Menu mode only (handoff v6-2-kaizen-phase-picker section 3): tells the
-    // user where in the real game this phase's exercise starts, e.g. "· move
-    // 75" — daily/random practice have no single underlying game position.
+    const server = exercise.server ? ` · ${exercise.server}` : '';
     const moveNumber = exercise.line.moveNumber;
-    return this.modeOn() === 'menu' && moveNumber !== null ? `${base} · move ${moveNumber}` : base;
+    const move = this.modeOn() === 'menu' && moveNumber !== null ? ` · move ${moveNumber}` : '';
+    return `${server}${move}`;
   });
 
   /** Where the in-page back link goes, by name (handoff v6-1-kaizen-app-layout section 4) — the actual navigation is still backToGames(). */

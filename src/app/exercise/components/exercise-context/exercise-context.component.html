@@ -58,5 +58,13 @@
     }
   </p>
 
-  <p class="kz-meta-line">{{ metaText() }}</p>
+  <p class="kz-meta-line">
+    @if (blackLabel()) {
+      <kz-stone-dot [sign]="1" [small]="true" aria-hidden="true" />
+      <span class="kz-meta-line-black"><span class="kz-visually-hidden">Black: </span>{{ blackLabel() }}</span
+      >{{ ' ' }}<span class="kz-meta-line-vs">vs</span
+      >{{ ' ' }}<kz-stone-dot [sign]="-1" [small]="true" aria-hidden="true" />
+      <span class="kz-meta-line-white"><span class="kz-visually-hidden">White: </span>{{ whiteLabel() }}{{ metaTail() }}</span>
+    }
+  </p>
 </div>

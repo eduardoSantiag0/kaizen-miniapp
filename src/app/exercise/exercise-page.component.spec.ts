@@ -643,13 +643,22 @@ describe('ExercisePageComponent', () => {
     }));
   });
 
-  it('metaText shows both players, by name, not just the opponent', () => {
+  it('shows both players, by name, not just the opponent (handoff v6-3-kaizen-player-stones)', () => {
     const sgfWithNames =
       '(;FF[4]SZ[9]AB[cc]AW[gg]PB[the_user]BR[4k]PW[kitsune77]WR[3k]PC[OGS]PL[B](;B[ec])(;B[fc]))';
     stubHistory.dto = { ...stubHistory.dto, middlegameAnalysed: sgfWithNames };
     createFixture().detectChanges();
 
-    expect(fixture.componentInstance.metaText()).toBe('the_user 4k vs kitsune77 3k · OGS');
+    expect(fixture.componentInstance.blackLabel()).toBe('the_user 4k');
+    expect(fixture.componentInstance.whiteLabel()).toBe('kitsune77 3k');
+    expect(fixture.componentInstance.metaTail()).toBe(' · OGS');
+  });
+
+  it('falls back to the colour\'s own name when the game has none for it (handoff v6-3-kaizen-player-stones section 3)', () => {
+    createFixture().detectChanges(); // the default dto (BRANCHING_SGF) has no PB/PW tags at all
+
+    expect(fixture.componentInstance.blackLabel()).toBe('Black');
+    expect(fixture.componentInstance.whiteLabel()).toBe('White');
   });
 
   it('keeps the player names in the same Black/White order across phases, even when the user\'s color differs between them (regression)', fakeAsync(() => {
@@ -665,14 +674,16 @@ describe('ExercisePageComponent', () => {
     };
     createFixture().detectChanges();
 
-    expect(fixture.componentInstance.metaText()).toBe('alice 4k vs bob 3k · OGS');
+    expect(fixture.componentInstance.blackLabel()).toBe('alice 4k');
+    expect(fixture.componentInstance.whiteLabel()).toBe('bob 3k');
 
     fixture.componentInstance.onVertexTap([4, 2]); // ec, correct
     tick(900);
     fixture.componentInstance.onDoneSecondary(); // advance to middlegame exercise
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.metaText()).toBe('alice 4k vs bob 3k · OGS');
+    expect(fixture.componentInstance.blackLabel()).toBe('alice 4k');
+    expect(fixture.componentInstance.whiteLabel()).toBe('bob 3k');
   }));
 
   it('backToGames navigates to the root route (GamesPage)', () => {
@@ -713,9 +724,11 @@ describe('ExercisePageComponent', () => {
       ]);
     });
 
-    it("appends the real game's move number to metaText in menu mode, when known", () => {
+    it("appends the real game's move number to metaTail in menu mode, when known", () => {
       createThreePhaseFixture().detectChanges();
-      expect(fixture.componentInstance.metaText()).toBe('du 5k vs kitsune77 4k · OGS · move 1');
+      expect(fixture.componentInstance.blackLabel()).toBe('du 5k');
+      expect(fixture.componentInstance.whiteLabel()).toBe('kitsune77 4k');
+      expect(fixture.componentInstance.metaTail()).toBe(' · OGS · move 1');
     });
 
     it('renders the picker in the DOM as a radiogroup', () => {

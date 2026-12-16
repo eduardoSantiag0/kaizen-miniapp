@@ -13,4 +13,17 @@
       inset 0 0 0 1.2px rgba(30, 26, 20, 0.85),
       0 1.5px 0 rgba(0, 0, 0, 0.25);
   }
+
+  &--small {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+/* Black only, night theme only — a 1.5px ring so it reads against the indigo
+   background instead of nearly disappearing into it (handoff v6-3-kaizen-player-stones). */
+:host-context([data-theme='dark']) .kz-stone-dot:not(.kz-stone-dot--white) {
+  box-shadow:
+    0 1.5px 0 rgba(0, 0, 0, 0.35),
+    0 0 0 1.5px rgba(241, 230, 204, 0.45);
 }

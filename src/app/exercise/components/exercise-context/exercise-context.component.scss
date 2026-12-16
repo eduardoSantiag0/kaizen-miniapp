@@ -104,11 +104,40 @@
   color: var(--kz-hint);
 }
 
+/* A small stone before each name (handoff v6-3-kaizen-player-stones) — only
+   the White span (last) truncates with an ellipsis, so the stones and Black's
+   own name never get cut. */
 .kz-meta-line {
+  position: relative;
   margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
   font: 400 13px/18px 'IBM Plex Sans', sans-serif;
   color: var(--kz-hint);
   white-space: nowrap;
   overflow: hidden;
+}
+
+.kz-meta-line kz-stone-dot,
+.kz-meta-line-black,
+.kz-meta-line-vs {
+  flex-shrink: 0;
+}
+
+.kz-meta-line-white {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Read by a screen reader ("Black: du 5k vs White: kitsune77 4k"), invisible otherwise — the stones themselves are aria-hidden. */
+.kz-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

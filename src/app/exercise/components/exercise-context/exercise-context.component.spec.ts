@@ -7,7 +7,8 @@ describe('ExerciseContextComponent', () => {
   function create(): ComponentFixture<ExerciseContextComponent> {
     fixture = TestBed.createComponent(ExerciseContextComponent);
     fixture.componentRef.setInput('turnText', 'Black to move');
-    fixture.componentRef.setInput('metaText', 'vs opponent');
+    fixture.componentRef.setInput('blackLabel', 'du 5k');
+    fixture.componentRef.setInput('whiteLabel', 'kitsune77 4k');
     fixture.componentRef.setInput('step', 1);
     fixture.componentRef.setInput('totalSteps', 3);
     return fixture;
@@ -131,6 +132,60 @@ describe('ExerciseContextComponent', () => {
       phaseButtons()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
 
       expect(events).toEqual(['opening']);
+    });
+  });
+
+  describe('player stones (handoff v6-3-kaizen-player-stones)', () => {
+    function stoneDots(): HTMLElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('kz-stone-dot'));
+    }
+
+    it('renders a small, aria-hidden stone before each name, Black first', () => {
+      create().detectChanges();
+
+      const stones = stoneDots();
+      expect(stones.length).toBe(2);
+      expect(stones[0].getAttribute('aria-hidden')).toBe('true');
+      expect(stones[1].getAttribute('aria-hidden')).toBe('true');
+      expect(stones[0].querySelector('.kz-stone-dot--small')).not.toBeNull();
+      expect(stones[0].querySelector('.kz-stone-dot--white')).toBeNull(); // Black
+      expect(stones[1].querySelector('.kz-stone-dot--white')).not.toBeNull(); // White
+    });
+
+    it('shows both names, "vs" between them, and the tail after White\'s name', () => {
+      create();
+      fixture.componentRef.setInput('metaTail', ' · OGS · move 75');
+      fixture.detectChanges();
+
+      const line = fixture.nativeElement.querySelector('.kz-meta-line') as HTMLElement;
+      expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('Black: du 5k vs White: kitsune77 4k · OGS · move 75');
+    });
+
+    it('hides the visually-hidden "Black: "/"White: " prefixes from sight but keeps them in the DOM for screen readers', () => {
+      create().detectChanges();
+
+      const hidden = Array.from(fixture.nativeElement.querySelectorAll('.kz-visually-hidden')) as HTMLElement[];
+      expect(hidden.map((el) => el.textContent)).toEqual(['Black: ', 'White: ']);
+    });
+
+    it('hides the whole players line while there is no exercise yet (blackLabel \'\')', () => {
+      create();
+      fixture.componentRef.setInput('blackLabel', '');
+      fixture.componentRef.setInput('whiteLabel', '');
+      fixture.detectChanges();
+
+      expect(stoneDots().length).toBe(0);
+      expect(fixture.nativeElement.querySelector('.kz-meta-line')).not.toBeNull(); // row stays, keeping its line-height
+    });
+
+    it('shows the colour name itself when a game has no name for it', () => {
+      create();
+      fixture.componentRef.setInput('blackLabel', 'Black');
+      fixture.componentRef.setInput('whiteLabel', 'kitsune77 4k');
+      fixture.detectChanges();
+
+      const line = fixture.nativeElement.querySelector('.kz-meta-line') as HTMLElement;
+      expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('Black: Black vs White: kitsune77 4k');
     });
   });
 });

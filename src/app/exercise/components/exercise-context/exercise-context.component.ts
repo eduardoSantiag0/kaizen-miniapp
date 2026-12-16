@@ -37,7 +37,12 @@ const PHASE_LABELS: Record<GamePhase, string> = {
 export class ExerciseContextComponent {
   readonly turnText = input.required<string>();
   readonly turnSign = input<1 | -1 | null>(null);
-  readonly metaText = input.required<string>();
+  /** The players line's Black name (already falls back to "Black" when the game has none) — '' hides the whole line, e.g. while loading (handoff v6-3-kaizen-player-stones). */
+  readonly blackLabel = input.required<string>();
+  /** Falls back to "White" when the game has no White name. */
+  readonly whiteLabel = input.required<string>();
+  /** " · server · move N" appended after whiteLabel, inside its own truncating span — '' when neither applies. */
+  readonly metaTail = input('');
   readonly step = input.required<number>();
   readonly totalSteps = input.required<number>();
   /** Shows the turn row's "Move k of s" text — in both modes (handoff v6-1-kaizen-app-layout section 4), unlike the segments row below. */
